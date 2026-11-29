@@ -494,9 +494,19 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   });
 }
 
-window.Telegram?.WebApp?.ready();
-window.Telegram?.WebApp?.expand();
-window.Telegram?.WebApp?.disableVerticalSwipes?.();
+function initializeTelegramWebApp(): void {
+  const webApp = window.Telegram?.WebApp;
+  if (!webApp) return;
+  webApp.ready();
+  webApp.expand();
+  webApp.disableVerticalSwipes?.();
+}
+
+if (window.Telegram?.WebApp || document.readyState === "complete") {
+  initializeTelegramWebApp();
+} else {
+  window.addEventListener("load", initializeTelegramWebApp, { once: true });
+}
 
 startButton.addEventListener("click", startGame);
 homeButton.addEventListener("click", showHome);
