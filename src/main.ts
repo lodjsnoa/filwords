@@ -302,6 +302,7 @@ const startScreen = getElement<HTMLElement>("start-screen");
 const gameScreen = getElement<HTMLElement>("game-screen");
 const startButton = getElement<HTMLButtonElement>("start-button");
 const startActionLabel = getElement<HTMLSpanElement>("start-action-label");
+const startProgress = getElement<HTMLParagraphElement>("start-progress");
 const startHardBadge = getElement<HTMLSpanElement>("start-hard-badge");
 const homeButton = getElement<HTMLButtonElement>("home-button");
 const nextLevelButton = getElement<HTMLButtonElement>("next-level-button");
@@ -366,6 +367,10 @@ function getElement<T extends HTMLElement>(id: string): T {
 function updateStartLevelIndicator(): void {
   const isHard = isHardLevel(levelNumber);
   startActionLabel.textContent = level ? "Продолжить" : "Начать";
+  startProgress.classList.toggle("hidden", !level);
+  if (level) {
+    startProgress.textContent = `Уровень ${levelNumber} · Найдено ${foundWords.size}/${level.words.length}`;
+  }
   startButton.classList.toggle("is-hard", isHard);
   startHardBadge.classList.toggle("hidden", !isHard);
 }
