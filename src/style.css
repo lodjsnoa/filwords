@@ -245,6 +245,14 @@ h1 {
   letter-spacing: 0.06em;
 }
 
+.next-level-badge {
+  position: absolute;
+  z-index: 2;
+  top: calc(max(8px, env(safe-area-inset-top)) + 102px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .board-wrap {
   display: grid;
   min-height: 0;
@@ -344,16 +352,6 @@ h1 {
   transform: translateX(-50%);
 }
 
-.game-screen.has-continue .continue-area {
-  position: static;
-  bottom: auto;
-  left: auto;
-  flex: 0 0 auto;
-  width: min(calc(100% - 12px), 420px, calc((var(--stable-viewport-height) - 196px) * 0.8));
-  margin: 0 auto;
-  transform: none;
-}
-
 .continue-area.is-entering {
   animation: continue-appear 180ms ease both;
 }
@@ -437,8 +435,8 @@ h1 {
 }
 
 @keyframes continue-appear {
-  from { transform: translateY(6px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translate(-50%, 6px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
 }
 
 @keyframes hint-pulse {
@@ -451,10 +449,8 @@ h1 {
   .board { width: min(100%, 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .game-actions { width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .continue-area { width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
-  .game-screen.has-continue .continue-area {
-    width: min(calc(100% - 12px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8));
-  }
   .word-display { top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
+  .next-level-badge { top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
 }
 
 @container game-actions (max-width: 340px) {
@@ -480,16 +476,11 @@ h1 {
   .continue-area {
     width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 144px) * 0.857));
   }
-  .game-screen.has-continue .continue-area {
-    width: min(calc(100% - 12px), 420px, calc((var(--stable-viewport-height) - 180px) * 0.857));
-  }
-  .game-screen.has-continue .board {
-    width: min(100%, 420px, calc((var(--stable-viewport-height) - 180px) * 0.857));
-  }
   .word-display {
     top: max(8px, env(safe-area-inset-top));
     max-width: min(calc(100% - 180px), 300px);
   }
+  .next-level-badge { top: max(8px, env(safe-area-inset-top)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

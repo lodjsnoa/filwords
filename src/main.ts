@@ -729,7 +729,6 @@ function getNeighbors(index: number): number[] {
 function renderLevel(): void {
   getElement<HTMLSpanElement>("game-level").textContent = String(levelNumber);
   updateStartLevelIndicator();
-  gameScreen.classList.remove("has-continue");
   wordPreview.textContent = "";
   wordPreview.parentElement?.classList.add("hidden");
   continueArea.classList.add("hidden");
@@ -899,7 +898,6 @@ function scheduleLevelCompletion(): void {
   gameActions.classList.add("is-leaving");
   completionTimer = window.setTimeout(() => {
     gameActions.classList.add("hidden");
-    gameScreen.classList.add("has-continue");
     continueArea.classList.remove("hidden");
     continueArea.classList.add("is-entering");
     completionTimer = undefined;
