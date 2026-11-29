@@ -1,0 +1,646 @@
+import "./style.css";
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: {
+        ready: () => void;
+        expand: () => void;
+      };
+    };
+  }
+}
+
+const ROWS = 7;
+const COLUMNS = 6;
+const WORD_REPEAT_COOLDOWN = 10;
+const MAX_LAYOUT_ATTEMPTS = 200;
+const MAX_LAYOUT_CANDIDATES = 8;
+const COLORS = ["#8574aa", "#a86670", "#668bb5", "#bf8056", "#648a70", "#56888a", "#a66f91"];
+const WORD_LENGTH_PATTERNS = [
+  [4, 6, 6, 6, 6, 7, 7],
+  [5, 5, 6, 6, 6, 7, 7],
+];
+const HARD_WORD_LENGTH_PATTERN = [5, 6, 6, 6, 6, 6, 7];
+const WORD_BANK = [
+  "абрикос", "август", "адрес", "акула", "акцент", "алмаз", "апрель", "арбуз", "арена",
+  "балкон", "банан", "башня", "берег", "берёза", "беседа", "билет", "блин", "бокал",
+  "бровь", "бронза", "буква",
+  "вагон", "ведро", "ветер", "вишня", "вокзал", "волна", "ворота", "время",
+  "выборы", "выходы", "газета", "гвозди", "гитара", "город", "грибок", "грубый", "груша",
+  "дверь", "дерево", "деталь", "диван", "дождь", "доклад", "долина", "дорога", "дружба",
+  "доска", "друг", "желание", "жалоба", "забота", "защита", "звезда", "звонок", "зелень",
+  "зеркало", "зима", "знаток", "золото", "игра", "иголка", "игрушка", "изюм", "июль",
+  "камень", "камера", "капля", "каприз", "карандаш", "картина", "кастрюля",
+  "книга", "климат", "кнопка", "ковёр", "колено", "колесо", "комната", "компас", "корабль",
+  "корень", "корона", "костёр", "кофе", "космос", "кредит", "кресло", "кровать", "крыло",
+  "кружка", "кубик", "курица", "ладонь", "лампа", "ландыш", "лес", "летать", "лимон",
+  "линия", "лист", "лодка", "ложка", "лошадь", "любить",
+  "магазин", "магнит", "майка", "май", "малина", "маска", "мастер", "мебель", "медаль",
+  "медведь", "мелкий", "мелодия", "метель", "минута", "молоко", "море", "морозы", "мост",
+  "мудрец", "музыка", "мыло", "мяч", "надежда", "начало", "народ", "небо", "неделя",
+  "недруг", "ночь", "облака", "облако", "огонь", "огурец", "окно",
+  "океан", "октябрь", "оптика", "орех", "осень", "остров", "отдых", "отмена", "отпуск",
+  "палата", "пальто", "память", "паркет", "пароль", "певица",
+  "парк", "парус", "певец", "перец", "песок", "песня", "письмо", "планета", "плёнка",
+  "платье", "победа", "погода", "подвал", "подвиг", "подушка", "поезд", "подарок", "поклон",
+  "покров", "поле", "полоса", "помада", "помидор", "помощь", "порода", "порог", "портрет",
+  "посуда", "почерк", "праздник", "правда", "привет", "призыв", "приход", "природа", "прокат",
+  "прогулка", "просьба", "пружина", "птица",
+  "путешествие", "работа", "размер", "разрыв", "радуга", "разговор", "рассвет", "расход",
+  "рельсы", "романс", "россия", "ручка", "рыба", "салат", "самолёт", "сахар", "свеча",
+  "север", "семья", "сентябрь", "сердце", "сделка", "сирень", "свитер", "соболь",
+  "сказка", "скала", "скрипка", "снежок", "собака", "солдат", "солнце", "совсем", "сосна",
+  "спасибо", "список", "стадия", "стакан", "стена", "столик", "страна", "струна", "судьба",
+  "сумка", "сумрак", "суббота", "счастье", "тайник", "танцор", "телефон", "театры",
+  "термин", "тетрадь", "товарищ", "трамвай", "травма", "тряпка", "туман", "уборка",
+  "удочка", "улыбка", "умение", "урок", "фактор", "фасоль", "февраль", "фигуры", "фильтр",
+  "фонарь", "футбол", "хоккей", "цветок", "чайник", "человек", "чемодан", "черника",
+  "чертёж", "чёрный", "четверг", "шахтёр", "шарф", "шестой", "школа", "шоколад", "шоссе",
+  "шнурок", "щедрый", "щенок", "экран", "экскурсия", "яблоко", "ястреб", "январь",
+  "вода", "гора", "мама", "папа", "река", "снег", "луна", "сова", "лиса", "рука", "нога",
+  "день", "ночь", "соль", "стол", "стул", "лапа", "кран", "заяц", "гриб", "кожа", "враг",
+  "белка", "кошка", "мышка", "полка", "чашка", "мячик", "трава", "цветы", "шапка", "сырок",
+  "зебра", "утята", "тепло", "шарик", "рыбак", "носок", "дочка", "сосед", "запах", "губка",
+  "слово", "добро", "забор", "ветка", "игрок", "почка", "песни", "рынок", "пламя",
+  "барабан", "берлога", "верёвка", "воробей", "деревня", "девочка", "корзина", "коробка",
+  "простор", "рубашка", "самокат", "сапожки", "собачка", "тарелка", "морковь", "конфета",
+  "паровоз", "ромашка", "ребёнок", "мальчик", "котёнок", "пальчик", "ботинки", "бабочка",
+  "капуста", "карман", "снежок", "сапоги", "пирожок", "картон", "ракушка", "шарфы",
+];
+const HARD_WORD_BANK = [
+  "фижма", "длань", "перст", "стезя", "смерд", "холоп", "терем", "ямщик", "праща",
+  "ланиты", "гривна", "кафтан", "лапоть", "отроки", "вериги", "вельми", "доколе",
+  "доселе", "челядь", "подати", "волость", "палаты", "рубаха", "кудель", "боярин",
+  "десница", "вотчина", "слобода", "владыка", "салазки", "барщина", "срамота",
+  "кибитка", "застава", "поклажа", "молебен", "обитель",
+];
+const WORD_DICTIONARY = new Set(WORD_BANK
+  .filter((word) => word.length >= 4 && word.length <= 7)
+  .map((word) => word.toLocaleUpperCase("ru-RU")));
+const HARD_WORD_DICTIONARY = new Set(HARD_WORD_BANK
+  .filter((word) => word.length >= 5 && word.length <= 7)
+  .map((word) => word.toLocaleUpperCase("ru-RU")));
+const ALL_WORD_DICTIONARY = new Set([...WORD_DICTIONARY, ...HARD_WORD_DICTIONARY]);
+
+type Cell = { letter: string; row: number; column: number; color: string };
+type WordPath = { word: string; indices: number[]; color: string };
+type Level = { words: WordPath[]; grid: Cell[]; isHard: boolean };
+type ColoredPath = { indices: number[]; color: string };
+
+const startScreen = getElement<HTMLElement>("start-screen");
+const gameScreen = getElement<HTMLElement>("game-screen");
+const startButton = getElement<HTMLButtonElement>("start-button");
+const startLevelLabel = getElement<HTMLSpanElement>("start-level-label");
+const startHardBadge = getElement<HTMLSpanElement>("start-hard-badge");
+const homeButton = getElement<HTMLButtonElement>("home-button");
+const nextLevelButton = getElement<HTMLButtonElement>("next-level-button");
+const continueArea = getElement<HTMLDivElement>("continue-area");
+const continueHardBadge = getElement<HTMLSpanElement>("continue-hard-badge");
+const board = getElement<HTMLDivElement>("board");
+const connectionsElement = document.getElementById("connections");
+if (!(connectionsElement instanceof SVGSVGElement)) throw new Error("Missing required SVG: #connections");
+const connections = connectionsElement;
+const wordPreview = getElement<HTMLSpanElement>("word-preview");
+const gameActions = getElement<HTMLDivElement>("game-actions");
+const hintButton = getElement<HTMLButtonElement>("hint-button");
+const levelLabel = getElement<HTMLDivElement>("level-label");
+const gameHardBadge = getElement<HTMLSpanElement>("game-hard-badge");
+
+let levelNumber = 1;
+let level: Level | null = null;
+let selectedIndices: number[] = [];
+let foundWords = new Set<string>();
+let foundPaths: ColoredPath[] = [];
+const lastUsedLevel = new Map<string, number>();
+let selectionColor = COLORS[0];
+let pointerIsDown = false;
+let completionTimer: number | undefined;
+const hardLevelByDecade = new Map<number, number>();
+
+window.Telegram?.WebApp?.ready();
+window.Telegram?.WebApp?.expand();
+
+startButton.addEventListener("click", startGame);
+homeButton.addEventListener("click", showHome);
+nextLevelButton.addEventListener("click", advanceLevel);
+hintButton.addEventListener("click", revealHint);
+board.addEventListener("pointerdown", onPointerDown);
+document.addEventListener("pointermove", onPointerMove);
+document.addEventListener("pointerup", onPointerUp);
+document.addEventListener("pointercancel", onPointerUp);
+window.addEventListener("resize", drawConnections);
+updateStartLevelIndicator();
+
+function getElement<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing required element: #${id}`);
+  return element as T;
+}
+
+function updateStartLevelIndicator(): void {
+  const isHard = isHardLevel(levelNumber);
+  startLevelLabel.textContent = `Уровень ${levelNumber}`;
+  startButton.classList.toggle("is-hard", isHard);
+  startHardBadge.classList.toggle("hidden", !isHard);
+}
+
+function isHardLevel(number: number): boolean {
+  const decade = Math.floor((number - 1) / 10);
+  let hardLevel = hardLevelByDecade.get(decade);
+  if (hardLevel === undefined) {
+    const firstLevel = decade * 10 + 1;
+    const firstCandidate = decade === 0 ? firstLevel + 1 : firstLevel;
+    const lastCandidate = firstLevel + 9;
+    hardLevel = firstCandidate
+      + Math.floor(Math.random() * (lastCandidate - firstCandidate + 1));
+    hardLevelByDecade.set(decade, hardLevel);
+  }
+  return number === hardLevel;
+}
+
+function startGame(): void {
+  startScreen.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  if (!level) createLevel();
+  drawConnections();
+}
+
+function showHome(): void {
+  pointerIsDown = false;
+  clearSelection();
+  startScreen.classList.remove("hidden");
+  gameScreen.classList.add("hidden");
+  updateStartLevelIndicator();
+}
+
+function createLevel(): void {
+  foundWords = new Set();
+  foundPaths = [];
+  selectedIndices = [];
+  level = generateLevel(isHardLevel(levelNumber));
+  renderLevel();
+}
+
+function generateLevel(isHard: boolean): Level {
+  const dictionary = isHard ? HARD_WORD_DICTIONARY : WORD_DICTIONARY;
+  const candidates = [...dictionary].sort((first, second) =>
+    first.localeCompare(second, "ru-RU"),
+  );
+  const availableByLength = new Map<number, string[]>();
+  for (let wordLength = 4; wordLength <= 7; wordLength += 1) {
+    availableByLength.set(wordLength, candidates.filter((word) => {
+      if (word.length !== wordLength) return false;
+      const lastLevel = lastUsedLevel.get(word);
+      return lastLevel === undefined || levelNumber - lastLevel >= WORD_REPEAT_COOLDOWN;
+    }));
+  }
+
+  let bestLevel: Level | null = null;
+  let bestWords: string[] = [];
+  let fewestDistractors = Number.POSITIVE_INFINITY;
+  let validCandidates = 0;
+
+  for (let attempt = 0; attempt < MAX_LAYOUT_ATTEMPTS; attempt += 1) {
+    const patterns = isHard ? [HARD_WORD_LENGTH_PATTERN] : WORD_LENGTH_PATTERNS;
+    const selectedWords = chooseWordSet(availableByLength, patterns);
+    if (!selectedWords) throw new Error("No playable set of words is available");
+
+    const words = shuffle(selectedWords);
+    const colors = shuffle([...COLORS]);
+    const paths = createBoardPaths(words.map((word) => word.length));
+    const letters: (string | null)[] = Array(ROWS * COLUMNS).fill(null);
+    const cellColors: (string | null)[] = Array(ROWS * COLUMNS).fill(null);
+
+    const wordPaths = words.map((word, wordIndex) => {
+      const color = colors[wordIndex];
+      const indices = paths[wordIndex];
+      for (let i = 0; i < word.length; i += 1) {
+        letters[indices[i]] = word[i];
+        cellColors[indices[i]] = color;
+      }
+      return { word, indices, color };
+    });
+
+    const grid: Cell[] = [];
+    letters.forEach((letter, index) => {
+      const color = cellColors[index];
+      if (letter === null || color === null) {
+        throw new Error("Generated level must contain a colored word in every cell");
+      }
+      grid.push({
+        letter,
+        row: Math.floor(index / COLUMNS),
+        column: index % COLUMNS,
+        color,
+      });
+    });
+
+    if (!hasUnambiguousWordPaths(wordPaths, grid)) continue;
+    validCandidates += 1;
+    const distractors = countDistractorWordPaths(wordPaths, grid);
+    const candidateLevel = { words: wordPaths, grid, isHard };
+    if (distractors === 0) {
+      words.forEach((word) => lastUsedLevel.set(word, levelNumber));
+      return candidateLevel;
+    }
+    if (distractors < fewestDistractors) {
+      bestLevel = candidateLevel;
+      bestWords = words;
+      fewestDistractors = distractors;
+    }
+    if (validCandidates >= MAX_LAYOUT_CANDIDATES) break;
+  }
+
+  if (bestLevel) {
+    bestWords.forEach((word) => lastUsedLevel.set(word, levelNumber));
+    return bestLevel;
+  }
+  throw new Error("Could not generate an unambiguous level");
+}
+
+function chooseWordSet(
+  availableByLength: Map<number, string[]>,
+  patterns: number[][],
+): string[] | null {
+  for (const pattern of shuffle([...patterns])) {
+    const lengths = shuffle([...pattern]);
+    const chosen: string[] = [];
+
+    function chooseNext(position: number): boolean {
+      if (position === lengths.length) return true;
+      const available = shuffle((availableByLength.get(lengths[position]) ?? [])
+        .filter((word) => !chosen.some((selected) => selected[0] === word[0])));
+
+      for (const word of available) {
+        chosen.push(word);
+        if (chooseNext(position + 1)) return true;
+        chosen.pop();
+      }
+      return false;
+    }
+
+    if (chooseNext(0)) return chosen;
+  }
+  return null;
+}
+
+function hasUnambiguousWordPaths(words: WordPath[], grid: Cell[]): boolean {
+  const letters = grid.map((cell) => cell.letter);
+  return words.every(({ word, indices }) => {
+    const wordCells = new Set(indices);
+    const firstIndex = indices[0];
+    if (getNeighbors(firstIndex).some((neighbor) =>
+      !wordCells.has(neighbor) && letters[neighbor] === word[0],
+    )) {
+      return false;
+    }
+
+    const prefix = word.slice(0, Math.min(3, word.length));
+    return hasUniqueSpellingPath(prefix, indices.slice(0, prefix.length), letters)
+      && hasUniqueSpellingPath(word, indices, letters);
+  });
+}
+
+function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
+  const selectedWords = new Set(words.map(({ word }) => word));
+  const letters = grid.map((cell) => cell.letter);
+  const visited = new Set<number>();
+  const path: number[] = [];
+  const distractors = new Set<string>();
+
+  function search(index: number, previous: string): void {
+    visited.add(index);
+    path.push(index);
+    const sequence = previous + letters[index];
+
+    if (sequence.length >= 4
+      && ALL_WORD_DICTIONARY.has(sequence)
+      && !selectedWords.has(sequence)) {
+      const forward = path.join(",");
+      const reverse = [...path].reverse().join(",");
+      const route = forward < reverse ? forward : reverse;
+      distractors.add(`${sequence}:${route}`);
+    }
+
+    if (sequence.length < 7) {
+      for (const neighbor of getNeighbors(index)) {
+        if (!visited.has(neighbor)) search(neighbor, sequence);
+      }
+    }
+
+    path.pop();
+    visited.delete(index);
+  }
+
+  for (let index = 0; index < letters.length; index += 1) search(index, "");
+  return distractors.size;
+}
+
+function hasUniqueSpellingPath(sequence: string, expectedPath: number[], letters: string[]): boolean {
+  const matchingPaths = new Set<string>();
+  const expectedForward = expectedPath.join(",");
+  const expectedReverse = [...expectedPath].reverse().join(",");
+  const expectedKey = expectedForward < expectedReverse ? expectedForward : expectedReverse;
+  let expectedPathFound = false;
+  const path: number[] = [];
+  const visited = new Set<number>();
+
+  function search(index: number, position: number): void {
+    if (matchingPaths.size > 1 || letters[index] !== sequence[position]) return;
+    path.push(index);
+    visited.add(index);
+
+    if (position === sequence.length - 1) {
+      const forward = path.join(",");
+      const reverse = [...path].reverse().join(",");
+      const key = forward < reverse ? forward : reverse;
+      matchingPaths.add(key);
+      if (key === expectedKey) expectedPathFound = true;
+    } else {
+      for (const neighbor of getNeighbors(index)) {
+        if (!visited.has(neighbor)) search(neighbor, position + 1);
+      }
+    }
+
+    path.pop();
+    visited.delete(index);
+  }
+
+  for (let index = 0; index < letters.length && matchingPaths.size < 2; index += 1) {
+    if (letters[index] === sequence[0]) search(index, 0);
+  }
+  return matchingPaths.size === 1 && expectedPathFound;
+}
+
+function createBoardPaths(wordLengths: number[]): number[][] {
+  const cellCount = ROWS * COLUMNS;
+  if (wordLengths.reduce((total, length) => total + length, 0) !== cellCount) {
+    throw new Error("Word lengths must exactly fill the grid");
+  }
+
+  const route = createHamiltonianPath();
+  if (route.length !== cellCount || new Set(route).size !== cellCount
+    || route.some((index, position) =>
+      position > 0 && !getNeighbors(route[position - 1]).includes(index),
+    )) {
+    throw new Error("Generated board route is not a valid Hamiltonian path");
+  }
+
+  let start = 0;
+  return wordLengths.map((length) => {
+    const path = route.slice(start, start + length);
+    start += length;
+    return path;
+  });
+}
+
+function createHamiltonianPath(): number[] {
+  const cellCount = ROWS * COLUMNS;
+
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const path = [Math.floor(Math.random() * cellCount)];
+    const used = new Set(path);
+    let remainingSearchNodes = 6000;
+
+    function visit(current: number): boolean {
+      if (path.length === cellCount) return true;
+      remainingSearchNodes -= 1;
+      if (remainingSearchNodes < 0) return false;
+
+      const options = shuffle(getNeighbors(current).filter((index) => !used.has(index)));
+      options.sort((first, second) =>
+        getNeighbors(first).filter((index) => !used.has(index)).length
+        - getNeighbors(second).filter((index) => !used.has(index)).length,
+      );
+
+      for (const next of options) {
+        used.add(next);
+        path.push(next);
+        if (visit(next)) return true;
+        path.pop();
+        used.delete(next);
+      }
+      return false;
+    }
+
+    if (visit(path[0])) return path;
+  }
+
+  return Array.from({ length: ROWS }, (_, row) => {
+    const columns = Array.from({ length: COLUMNS }, (_, column) => column);
+    return row % 2 === 0 ? columns : columns.reverse();
+  }).flatMap((columns, row) => columns.map((column) => row * COLUMNS + column));
+}
+
+function getNeighbors(index: number): number[] {
+  const row = Math.floor(index / COLUMNS);
+  const column = index % COLUMNS;
+  return [
+    ...(row > 0 ? [index - COLUMNS] : []),
+    ...(row < ROWS - 1 ? [index + COLUMNS] : []),
+    ...(column > 0 ? [index - 1] : []),
+    ...(column < COLUMNS - 1 ? [index + 1] : []),
+  ];
+}
+
+function renderLevel(): void {
+  getElement<HTMLSpanElement>("game-level").textContent = String(levelNumber);
+  updateStartLevelIndicator();
+  wordPreview.textContent = "";
+  wordPreview.parentElement?.classList.add("hidden");
+  continueArea.classList.add("hidden");
+  continueArea.classList.remove("is-entering");
+  gameActions.classList.remove("hidden", "is-leaving");
+  if (completionTimer !== undefined) window.clearTimeout(completionTimer);
+  completionTimer = undefined;
+  board.replaceChildren(connections);
+  connections.replaceChildren();
+
+  if (!level) return;
+  levelLabel.classList.toggle("is-hard", level.isHard);
+  gameHardBadge.classList.toggle("hidden", !level.isHard);
+  nextLevelButton.classList.toggle("is-hard", level.isHard);
+  continueHardBadge.classList.toggle("hidden", !level.isHard);
+  level.grid.forEach((cell, index) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.dataset.index = String(index);
+    tile.setAttribute("role", "gridcell");
+    tile.setAttribute("aria-label", cell.letter);
+    tile.textContent = cell.letter;
+    board.append(tile);
+  });
+  drawConnections();
+}
+
+function onPointerDown(event: PointerEvent): void {
+  const index = getTileIndex(event.target);
+  if (index === null || !level || isFoundCell(index) || foundWords.size === level.words.length) return;
+  event.preventDefault();
+  pointerIsDown = true;
+  selectedIndices = [index];
+  selectionColor = level.grid[index].color;
+  updateSelection();
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (!pointerIsDown || !level) return;
+  const index = getTileIndex(document.elementFromPoint(event.clientX, event.clientY));
+  if (index === null) return;
+
+  const selectedPosition = selectedIndices.indexOf(index);
+  if (selectedPosition >= 0) {
+    if (selectedPosition < selectedIndices.length - 1) {
+      selectedIndices = selectedIndices.slice(0, selectedPosition + 1);
+      updateSelection();
+    }
+    return;
+  }
+  if (isFoundCell(index)) return;
+
+  const previous = level.grid[selectedIndices[selectedIndices.length - 1]];
+  const next = level.grid[index];
+  if (Math.abs(previous.row - next.row) + Math.abs(previous.column - next.column) !== 1) return;
+
+  selectedIndices.push(index);
+  updateSelection();
+}
+
+function onPointerUp(): void {
+  if (!pointerIsDown) return;
+  pointerIsDown = false;
+  submitSelection();
+}
+
+function submitSelection(): void {
+  if (!level) return;
+  const match = level.words.find((candidate) =>
+    !foundWords.has(candidate.word) && samePath(candidate.indices, selectedIndices),
+  );
+
+  if (match) {
+    foundWords.add(match.word);
+    foundPaths.push({ indices: match.indices, color: match.color });
+    for (const index of match.indices) {
+      const tile = getTile(index);
+      if (!tile) continue;
+      tile.classList.remove("hinted");
+      tile.classList.add("found");
+      tile.style.setProperty("--tile-color", match.color);
+    }
+    if (foundWords.size === level.words.length) {
+      scheduleLevelCompletion();
+    }
+  }
+
+  clearSelection();
+}
+
+function updateSelection(): void {
+  const currentLevel = level;
+  if (!currentLevel) return;
+  board.querySelectorAll(".tile.selected").forEach((tile) => tile.classList.remove("selected"));
+  for (const index of selectedIndices) {
+    const tile = getTile(index);
+    if (!tile) continue;
+    tile.classList.add("selected");
+    tile.style.setProperty("--tile-color", selectionColor);
+  }
+  wordPreview.textContent = selectedIndices.map((index) => currentLevel.grid[index].letter).join("");
+  wordPreview.parentElement?.classList.remove("hidden");
+  drawConnections();
+}
+
+function clearSelection(): void {
+  selectedIndices = [];
+  wordPreview.textContent = "";
+  wordPreview.parentElement?.classList.add("hidden");
+  board.querySelectorAll(".tile.selected").forEach((tile) => tile.classList.remove("selected"));
+  drawConnections();
+}
+
+function advanceLevel(): void {
+  if (!level || foundWords.size !== level.words.length) return;
+  levelNumber += 1;
+  createLevel();
+}
+
+function revealHint(): void {
+  if (!level) return;
+  const word = level.words.find(({ word: candidate }) =>
+    !foundWords.has(candidate),
+  );
+  if (!word) return;
+
+  const tile = getTile(word.indices[0]);
+  if (!tile) return;
+  tile.style.setProperty("--tile-color", word.color);
+  tile.classList.add("hinted");
+}
+
+function scheduleLevelCompletion(): void {
+  gameActions.classList.add("is-leaving");
+  completionTimer = window.setTimeout(() => {
+    gameActions.classList.add("hidden");
+    continueArea.classList.remove("hidden");
+    continueArea.classList.add("is-entering");
+    completionTimer = undefined;
+  }, 220);
+}
+
+function drawConnections(): void {
+  if (!level || !board.isConnected || board.children.length < 2) return;
+  const bounds = board.getBoundingClientRect();
+  connections.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+  connections.setAttribute("width", String(bounds.width));
+  connections.setAttribute("height", String(bounds.height));
+  connections.replaceChildren();
+
+  const paths = [...foundPaths];
+  if (selectedIndices.length > 1) paths.push({ indices: selectedIndices, color: selectionColor });
+
+  for (const path of paths) {
+    for (let i = 1; i < path.indices.length; i += 1) {
+      const from = getTile(path.indices[i - 1])?.getBoundingClientRect();
+      const to = getTile(path.indices[i])?.getBoundingClientRect();
+      if (!from || !to) continue;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", String(from.left + from.width / 2 - bounds.left));
+      line.setAttribute("y1", String(from.top + from.height / 2 - bounds.top));
+      line.setAttribute("x2", String(to.left + to.width / 2 - bounds.left));
+      line.setAttribute("y2", String(to.top + to.height / 2 - bounds.top));
+      line.setAttribute("stroke", path.color);
+      line.setAttribute("stroke-width", String(Math.min(from.width, to.width) + 2));
+      line.setAttribute("stroke-linecap", "round");
+      connections.append(line);
+    }
+  }
+}
+
+function samePath(expected: number[], actual: number[]): boolean {
+  if (expected.length !== actual.length) return false;
+  return expected.every((index, position) => index === actual[position]);
+}
+
+function getTileIndex(target: EventTarget | null): number | null {
+  if (!(target instanceof Element)) return null;
+  const tile = target.closest<HTMLElement>(".tile");
+  return tile?.dataset.index === undefined ? null : Number(tile.dataset.index);
+}
+
+function getTile(index: number): HTMLElement | null {
+  return board.querySelector<HTMLElement>(`[data-index="${index}"]`);
+}
+
+function isFoundCell(index: number): boolean {
+  return getTile(index)?.classList.contains("found") ?? false;
+}
+
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
