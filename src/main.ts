@@ -6,6 +6,7 @@ declare global {
       WebApp?: {
         ready: () => void;
         expand: () => void;
+        disableVerticalSwipes?: () => void;
       };
     };
   }
@@ -346,6 +347,7 @@ if (restoredProgress) {
 
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
+window.Telegram?.WebApp?.disableVerticalSwipes?.();
 
 startButton.addEventListener("click", startGame);
 homeButton.addEventListener("click", showHome);
