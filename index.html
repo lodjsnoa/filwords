@@ -41,6 +41,17 @@
 
         <div class="game-actions" id="game-actions">
           <button class="action-button hint-button" id="hint-button" type="button">Буква</button>
+          <div
+            class="progress-display"
+            id="progress-display"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            aria-label="Найдено 0 из 10"
+          >
+            <span>Найдено</span>
+            <span id="found-count">0/10</span>
+          </div>
         </div>
 
         <div class="continue-area hidden" id="continue-area">

@@ -270,6 +270,8 @@ const connections = connectionsElement;
 const wordPreview = getElement<HTMLSpanElement>("word-preview");
 const gameActions = getElement<HTMLDivElement>("game-actions");
 const hintButton = getElement<HTMLButtonElement>("hint-button");
+const progressDisplay = getElement<HTMLDivElement>("progress-display");
+const foundCountLabel = getElement<HTMLSpanElement>("found-count");
 const levelLabel = getElement<HTMLDivElement>("level-label");
 
 let levelNumber = restoredProgress?.levelNumber ?? 1;
@@ -684,6 +686,7 @@ function renderLevel(): void {
   connections.replaceChildren();
 
   if (!level) return;
+  updateProgressDisplay();
   const foundCellColors = new Map<number, string>();
   foundPaths = [];
   for (const path of level.words) {
@@ -765,6 +768,7 @@ function submitSelection(): void {
 
   if (match) {
     foundWords.add(match.word);
+    updateProgressDisplay();
     foundPaths.push({ indices: match.indices, color: match.color });
     if (hintedIndex !== null && match.indices.includes(hintedIndex)) hintedIndex = null;
     for (const index of match.indices) {
@@ -781,6 +785,12 @@ function submitSelection(): void {
   }
 
   clearSelection();
+}
+
+function updateProgressDisplay(): void {
+  const totalWords = level?.words.length ?? 0;
+  foundCountLabel.textContent = `${foundWords.size}/${totalWords}`;
+  progressDisplay.setAttribute("aria-label", `Найдено ${foundWords.size} из ${totalWords}`);
 }
 
 function updateSelection(): void {
