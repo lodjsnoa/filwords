@@ -4,6 +4,9 @@
   background: #000;
   --hard-red: #a64b52;
   --hard-red-text: #d18489;
+  --theme-green: #557a5d;
+  --theme-green-text: #9dc5a3;
+  --theme-green-background: #0e1710;
   --stable-viewport-height: 100vh;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -146,6 +149,18 @@ h1 {
   border-color: var(--hard-red);
 }
 
+.primary-button.is-theme,
+.level-label.is-theme,
+.continue-button.is-theme {
+  border-color: var(--theme-green);
+}
+
+.difficulty-badge.is-theme {
+  border-color: var(--theme-green);
+  color: var(--theme-green-text);
+  background: var(--theme-green-background);
+}
+
 .start-progress {
   margin: 0;
   color: #777;
@@ -254,6 +269,9 @@ h1 {
 
 .theme-display {
   top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+  border: 2px solid var(--theme-green);
+  color: var(--theme-green-text);
+  background: var(--theme-green-background);
 }
 
 .game-screen.has-theme .word-display:not(.theme-display) {

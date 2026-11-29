@@ -441,10 +441,12 @@ const startButton = getElement<HTMLButtonElement>("start-button");
 const startActionLabel = getElement<HTMLSpanElement>("start-action-label");
 const startProgress = getElement<HTMLParagraphElement>("start-progress");
 const startHardBadge = getElement<HTMLSpanElement>("start-hard-badge");
+const startThemeBadge = getElement<HTMLSpanElement>("start-theme-badge");
 const homeButton = getElement<HTMLButtonElement>("home-button");
 const nextLevelButton = getElement<HTMLButtonElement>("next-level-button");
 const continueArea = getElement<HTMLDivElement>("continue-area");
 const continueHardBadge = getElement<HTMLSpanElement>("continue-hard-badge");
+const continueThemeBadge = getElement<HTMLSpanElement>("continue-theme-badge");
 const board = getElement<HTMLDivElement>("board");
 const connectionsElement = document.getElementById("connections");
 if (!(connectionsElement instanceof SVGSVGElement)) throw new Error("Missing required SVG: #connections");
@@ -530,13 +532,19 @@ function getElement<T extends HTMLElement>(id: string): T {
 
 function updateStartLevelIndicator(): void {
   const isHard = isHardLevel(levelNumber);
+  const theme = level
+    ? level.themeId ? THEME_BY_ID.get(level.themeId) : undefined
+    : getThemeForLevel(levelNumber);
   startActionLabel.textContent = level ? "Продолжить" : "Начать";
   startProgress.classList.toggle("hidden", !level);
   if (level) {
     startProgress.textContent = `Уровень ${levelNumber} · Найдено ${foundWords.size}/${level.words.length}`;
   }
   startButton.classList.toggle("is-hard", isHard);
+  startButton.classList.toggle("is-theme", Boolean(theme));
   startHardBadge.classList.toggle("hidden", !isHard);
+  startThemeBadge.textContent = theme ? `Тематика: ${theme.label}` : "";
+  startThemeBadge.classList.toggle("hidden", !theme);
 }
 
 function isHardLevel(number: number): boolean {
@@ -959,8 +967,10 @@ function renderLevel(): void {
   }
 
   levelLabel.classList.toggle("is-hard", level.isHard);
-  nextLevelButton.classList.remove("is-hard");
+  levelLabel.classList.toggle("is-theme", Boolean(theme));
+  nextLevelButton.classList.remove("is-hard", "is-theme");
   continueHardBadge.classList.add("hidden");
+  continueThemeBadge.classList.add("hidden");
   level.grid.forEach((cell, index) => {
     const tile = document.createElement("div");
     tile.className = "tile";
@@ -1117,9 +1127,14 @@ function revealHint(): void {
 }
 
 function scheduleLevelCompletion(): void {
-  const nextLevelIsHard = isHardLevel(levelNumber + 1);
+  const nextLevelNumber = levelNumber + 1;
+  const nextLevelIsHard = isHardLevel(nextLevelNumber);
+  const nextTheme = getThemeForLevel(nextLevelNumber);
   nextLevelButton.classList.toggle("is-hard", nextLevelIsHard);
+  nextLevelButton.classList.toggle("is-theme", Boolean(nextTheme));
   continueHardBadge.classList.toggle("hidden", !nextLevelIsHard);
+  continueThemeBadge.textContent = nextTheme ? `Тематика: ${nextTheme.label}` : "";
+  continueThemeBadge.classList.toggle("hidden", !nextTheme);
   gameActions.classList.add("is-leaving");
   completionTimer = window.setTimeout(() => {
     gameActions.classList.add("hidden");
