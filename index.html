@@ -19,6 +19,7 @@
             <p class="start-progress hidden" id="start-progress" aria-live="polite"></p>
             <span class="difficulty-badge hidden" id="start-hard-badge">Усложнённый</span>
             <span class="difficulty-badge is-theme hidden" id="start-theme-badge"></span>
+            <button class="daily-button" id="daily-button" type="button">Задание дня</button>
           </div>
         </div>
       </section>
@@ -27,7 +28,10 @@
         <header class="game-header">
           <button class="back-button" id="home-button" type="button">Назад</button>
           <div class="level-indicator">
-            <div class="level-label" id="level-label">Уровень <span id="game-level">1</span></div>
+            <div class="level-label" id="level-label">
+              <span id="game-level-prefix">Уровень</span>
+              <span id="game-level">1</span>
+            </div>
           </div>
         </header>
 
