@@ -16,12 +16,33 @@ const COLUMNS = 6;
 const WORD_REPEAT_COOLDOWN = 10;
 const MAX_LAYOUT_ATTEMPTS = 200;
 const MAX_LAYOUT_CANDIDATES = 8;
-const COLORS = ["#8574aa", "#a86670", "#668bb5", "#bf8056", "#648a70", "#56888a", "#a66f91"];
-const WORD_LENGTH_PATTERNS = [
+const PROGRESS_STORAGE_KEY = "filwords.current-progress.v1";
+const COLORS = [
+  "#8574aa", "#a86670", "#668bb5", "#bf8056", "#648a70", "#56888a",
+  "#a66f91", "#8b7b62", "#6d78a3", "#8a6e5f", "#788c57", "#9372a0",
+];
+const EASY_WORD_LENGTH_PATTERNS = [
+  [4, 4, 4, 4, 4, 4, 4, 4, 5, 5],
+  [4, 4, 4, 5, 5, 5, 5, 5, 5],
+];
+const EASY_HARD_WORD_LENGTH_PATTERN = [4, 4, 4, 5, 5, 5, 5, 5, 5];
+const NORMAL_WORD_LENGTH_PATTERNS = [
   [4, 6, 6, 6, 6, 7, 7],
   [5, 5, 6, 6, 6, 7, 7],
 ];
-const HARD_WORD_LENGTH_PATTERN = [5, 6, 6, 6, 6, 6, 7];
+const NORMAL_HARD_WORD_LENGTH_PATTERN = [5, 5, 6, 6, 6, 7, 7];
+const LONGER_WORD_LENGTH_PATTERNS = [
+  [5, 6, 6, 6, 6, 6, 7],
+  [6, 6, 6, 6, 6, 6, 6],
+];
+const LONGER_HARD_WORD_LENGTH_PATTERN = [6, 6, 6, 6, 6, 6, 6];
+const ENDLESS_WORD_LENGTH_PATTERNS = [
+  [8, 4, 5, 5, 6, 7, 7],
+  [9, 4, 4, 5, 6, 7, 7],
+  [8, 4, 4, 4, 5, 8, 9],
+  [9, 4, 5, 5, 5, 7, 7],
+];
+const ENDLESS_HARD_WORD_LENGTH_PATTERN = [9, 9, 8, 4, 4, 4, 4];
 const WORD_BANK = [
   "абрикос", "август", "адрес", "акула", "акцент", "алмаз", "апрель", "арбуз", "арена",
   "балкон", "банан", "башня", "берег", "берёза", "беседа", "билет", "блин", "бокал",
@@ -67,8 +88,15 @@ const WORD_BANK = [
   "простор", "рубашка", "самокат", "сапожки", "собачка", "тарелка", "морковь", "конфета",
   "паровоз", "ромашка", "ребёнок", "мальчик", "котёнок", "пальчик", "ботинки", "бабочка",
   "капуста", "карман", "снежок", "сапоги", "пирожок", "картон", "ракушка", "шарфы",
+  "аквариум", "баскетбол", "бумажник", "велосипед", "бутерброд", "горошина",
+  "карусель", "картошка", "картинка", "крокодил", "кукуруза", "мандарин",
+  "мороженое", "раскраска", "светофор", "снеговик", "телевизор", "чемпионат",
+  "черепаха", "школьник", "подсолнух", "пластилин", "светлячок", "звёздочка",
+  "пельмени", "космонавт", "пирожное", "сахарница",
 ];
 const HARD_WORD_BANK = [
+  "вода", "гора", "мама", "папа", "река", "луна", "сова", "лиса", "рука", "нога",
+  "зима", "игра", "снег", "соль", "мост", "стол", "парк", "кран", "море", "орех",
   "арбуз", "банан", "ветер", "вишня", "город", "груша", "дверь", "доска", "забор",
   "лимон", "лодка", "маска", "майка", "песня", "птица", "сосна", "сумка", "трава",
   "шапка", "ягода",
@@ -82,19 +110,149 @@ const HARD_WORD_BANK = [
   "подарок", "подушка", "природа", "самолёт", "самокат", "сапожки", "собачка",
   "тарелка", "паровоз", "ромашка", "ребёнок", "мальчик", "ботинки", "бабочка",
   "шоколад", "черника", "морковь", "рубашка", "пирожок", "ракушка", "игрушка",
+  "аквариум", "баскетбол", "бумажник", "велосипед", "бутерброд", "горошина",
+  "карусель", "картошка", "картинка", "крокодил", "кукуруза", "мандарин",
+  "мороженое", "раскраска", "светофор", "снеговик", "телевизор", "чемпионат",
+  "черепаха", "школьник", "подсолнух", "пластилин", "светлячок", "звёздочка",
+  "пельмени", "космонавт", "пирожное", "сахарница",
 ];
 const WORD_DICTIONARY = new Set(WORD_BANK
-  .filter((word) => word.length >= 4 && word.length <= 7)
+  .filter((word) => word.length >= 4 && word.length <= 9)
   .map((word) => word.toLocaleUpperCase("ru-RU")));
 const HARD_WORD_DICTIONARY = new Set(HARD_WORD_BANK
-  .filter((word) => word.length >= 5 && word.length <= 7)
+  .filter((word) => word.length >= 4 && word.length <= 9)
   .map((word) => word.toLocaleUpperCase("ru-RU")));
 const ALL_WORD_DICTIONARY = new Set([...WORD_DICTIONARY, ...HARD_WORD_DICTIONARY]);
+const WORD_PREFIX_DICTIONARY = new Set([...ALL_WORD_DICTIONARY].flatMap((word) =>
+  Array.from({ length: word.length - 1 }, (_, index) => word.slice(0, index + 1)),
+));
 
 type Cell = { letter: string; row: number; column: number; color: string };
 type WordPath = { word: string; indices: number[]; color: string };
 type Level = { words: WordPath[]; grid: Cell[]; isHard: boolean };
 type ColoredPath = { indices: number[]; color: string };
+type PersistedProgress = {
+  version: 1;
+  levelNumber: number;
+  hardLevelNumber: number;
+  level: Level | null;
+  foundWords: string[];
+  hintedIndex: number | null;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isStoredCell(value: unknown, index: number): value is Cell {
+  if (!isRecord(value)) return false;
+  return typeof value.letter === "string"
+    && [...value.letter].length === 1
+    && value.row === Math.floor(index / COLUMNS)
+    && value.column === index % COLUMNS
+    && typeof value.color === "string"
+    && /^#[\da-f]{6}$/i.test(value.color);
+}
+
+function isStoredWordPath(value: unknown): value is WordPath {
+  if (!isRecord(value) || typeof value.word !== "string"
+    || !Array.isArray(value.indices) || typeof value.color !== "string") {
+    return false;
+  }
+  return value.word.length >= 4
+    && value.word.length <= 9
+    && value.indices.length === value.word.length
+    && value.indices.every((index: unknown) =>
+      typeof index === "number" && Number.isInteger(index)
+      && index >= 0 && index < ROWS * COLUMNS,
+    )
+    && new Set(value.indices).size === value.indices.length
+    && /^#[\da-f]{6}$/i.test(value.color);
+}
+
+function isStoredLevel(value: unknown): value is Level {
+  if (!isRecord(value) || typeof value.isHard !== "boolean"
+    || !Array.isArray(value.grid) || value.grid.length !== ROWS * COLUMNS
+    || !value.grid.every(isStoredCell)
+    || !Array.isArray(value.words) || value.words.length === 0
+    || !value.words.every(isStoredWordPath)) {
+    return false;
+  }
+
+  const grid = value.grid as Cell[];
+  const words = value.words as WordPath[];
+  const occupiedCells = new Set<number>();
+  const uniqueWords = new Set<string>();
+
+  for (const path of words) {
+    if (uniqueWords.has(path.word)) return false;
+    uniqueWords.add(path.word);
+    for (let position = 0; position < path.indices.length; position += 1) {
+      const index = path.indices[position];
+      const cell = grid[index];
+      if (occupiedCells.has(index) || cell.letter !== path.word[position]
+        || cell.color !== path.color
+        || (position > 0 && !getNeighbors(path.indices[position - 1]).includes(index))) {
+        return false;
+      }
+      occupiedCells.add(index);
+    }
+  }
+  return occupiedCells.size === ROWS * COLUMNS;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item): item is string => typeof item === "string");
+}
+
+function isPersistedProgress(value: unknown): value is PersistedProgress {
+  if (!isRecord(value)) return false;
+
+  const levelNumber = value.levelNumber;
+  const hardLevelNumber = value.hardLevelNumber;
+  const level = value.level;
+  const foundWords = value.foundWords;
+  const hintedIndex = value.hintedIndex;
+  if (value.version !== 1
+    || typeof levelNumber !== "number" || !Number.isSafeInteger(levelNumber) || levelNumber < 1
+    || typeof hardLevelNumber !== "number" || !Number.isSafeInteger(hardLevelNumber)
+    || !isStringArray(foundWords) || new Set(foundWords).size !== foundWords.length
+    || (level !== null && !isStoredLevel(level))
+    || (hintedIndex !== null
+      && (typeof hintedIndex !== "number" || !Number.isInteger(hintedIndex)
+        || hintedIndex < 0 || hintedIndex >= ROWS * COLUMNS))) {
+    return false;
+  }
+
+  const decadeStart = Math.floor((levelNumber - 1) / 10) * 10 + 1;
+  const firstHardLevel = decadeStart === 1 ? 2 : decadeStart;
+  if (hardLevelNumber < firstHardLevel || hardLevelNumber > decadeStart + 9) {
+    return false;
+  }
+
+  if (level === null) {
+    return foundWords.length === 0 && hintedIndex === null;
+  }
+
+  return level.isHard === (levelNumber === hardLevelNumber)
+    && foundWords.every((word) => level.words.some((path) => path.word === word));
+}
+
+function loadProgress(): PersistedProgress | null {
+  try {
+    const stored = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (stored === null) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (isPersistedProgress(parsed)) return parsed;
+    console.error("Saved Filwords progress is invalid; starting a new game.");
+    return null;
+  } catch (error) {
+    console.error("Unable to load Filwords progress.", error);
+    return null;
+  }
+}
+
+const restoredProgress = loadProgress();
 
 const startScreen = getElement<HTMLElement>("start-screen");
 const gameScreen = getElement<HTMLElement>("game-screen");
@@ -114,16 +272,26 @@ const gameActions = getElement<HTMLDivElement>("game-actions");
 const hintButton = getElement<HTMLButtonElement>("hint-button");
 const levelLabel = getElement<HTMLDivElement>("level-label");
 
-let levelNumber = 1;
-let level: Level | null = null;
+let levelNumber = restoredProgress?.levelNumber ?? 1;
+let level: Level | null = restoredProgress?.level ?? null;
 let selectedIndices: number[] = [];
-let foundWords = new Set<string>();
-let foundPaths: ColoredPath[] = [];
+let foundWords = new Set(restoredProgress?.foundWords ?? []);
+let foundPaths: ColoredPath[] = level
+  ? level.words
+    .filter(({ word }) => foundWords.has(word))
+    .map(({ indices, color }) => ({ indices, color }))
+  : [];
+let hintedIndex = restoredProgress?.hintedIndex ?? null;
 const lastUsedLevel = new Map<string, number>();
+level?.words.forEach(({ word }) => lastUsedLevel.set(word, levelNumber));
 let selectionColor = COLORS[0];
 let pointerIsDown = false;
 let completionTimer: number | undefined;
-const hardLevelByDecade = new Map<number, number>();
+const hardLevelByDecade = new Map<number, number>(
+  restoredProgress
+    ? [[Math.floor((levelNumber - 1) / 10), restoredProgress.hardLevelNumber]]
+    : [],
+);
 
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
@@ -150,6 +318,7 @@ function updateStartLevelIndicator(): void {
   startLevelLabel.textContent = `Уровень ${levelNumber}`;
   startButton.classList.toggle("is-hard", isHard);
   startHardBadge.classList.toggle("hidden", !isHard);
+  saveProgress();
 }
 
 function isHardLevel(number: number): boolean {
@@ -166,10 +335,50 @@ function isHardLevel(number: number): boolean {
   return number === hardLevel;
 }
 
+function getWordLengthPatterns(number: number, isHard: boolean): number[][] {
+  if (number < 30) {
+    return isHard ? [EASY_HARD_WORD_LENGTH_PATTERN] : EASY_WORD_LENGTH_PATTERNS;
+  }
+  if (number < 50) {
+    return isHard ? [NORMAL_HARD_WORD_LENGTH_PATTERN] : NORMAL_WORD_LENGTH_PATTERNS;
+  }
+  if (number < 100) {
+    return isHard ? [LONGER_HARD_WORD_LENGTH_PATTERN] : LONGER_WORD_LENGTH_PATTERNS;
+  }
+  return isHard ? [ENDLESS_HARD_WORD_LENGTH_PATTERN] : ENDLESS_WORD_LENGTH_PATTERNS;
+}
+
+function saveProgress(): void {
+  const decade = Math.floor((levelNumber - 1) / 10);
+  const hardLevelNumber = hardLevelByDecade.get(decade);
+  if (hardLevelNumber === undefined) {
+    console.error("Unable to save Filwords progress before the hard level is selected.");
+    return;
+  }
+
+  const progress: PersistedProgress = {
+    version: 1,
+    levelNumber,
+    hardLevelNumber,
+    level,
+    foundWords: [...foundWords],
+    hintedIndex,
+  };
+  try {
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.error("Unable to save Filwords progress.", error);
+  }
+}
+
 function startGame(): void {
   startScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
-  if (!level) createLevel();
+  if (!level) {
+    createLevel();
+  } else {
+    renderLevel();
+  }
   drawConnections();
 }
 
@@ -194,6 +403,7 @@ function createLevel(): void {
   foundWords = new Set();
   foundPaths = [];
   selectedIndices = [];
+  hintedIndex = null;
   level = generateLevel(isHardLevel(levelNumber));
   renderLevel();
 }
@@ -204,7 +414,7 @@ function generateLevel(isHard: boolean): Level {
     first.localeCompare(second, "ru-RU"),
   );
   const availableByLength = new Map<number, string[]>();
-  for (let wordLength = 4; wordLength <= 7; wordLength += 1) {
+  for (let wordLength = 4; wordLength <= 9; wordLength += 1) {
     availableByLength.set(wordLength, candidates.filter((word) => {
       if (word.length !== wordLength) return false;
       const lastLevel = lastUsedLevel.get(word);
@@ -216,9 +426,9 @@ function generateLevel(isHard: boolean): Level {
   let bestWords: string[] = [];
   let fewestDistractors = Number.POSITIVE_INFINITY;
   let validCandidates = 0;
+  const patterns = getWordLengthPatterns(levelNumber, isHard);
 
   for (let attempt = 0; attempt < MAX_LAYOUT_ATTEMPTS; attempt += 1) {
-    const patterns = isHard ? [HARD_WORD_LENGTH_PATTERN] : WORD_LENGTH_PATTERNS;
     const selectedWords = chooseWordSet(availableByLength, patterns);
     if (!selectedWords) throw new Error("No playable set of words is available");
 
@@ -339,7 +549,7 @@ function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
       distractors.add(`${sequence}:${route}`);
     }
 
-    if (sequence.length < 7) {
+    if (sequence.length < 9 && WORD_PREFIX_DICTIONARY.has(sequence)) {
       for (const neighbor of getNeighbors(index)) {
         if (!visited.has(neighbor)) search(neighbor, sequence);
       }
@@ -474,6 +684,14 @@ function renderLevel(): void {
   connections.replaceChildren();
 
   if (!level) return;
+  const foundCellColors = new Map<number, string>();
+  foundPaths = [];
+  for (const path of level.words) {
+    if (!foundWords.has(path.word)) continue;
+    foundPaths.push({ indices: path.indices, color: path.color });
+    path.indices.forEach((index) => foundCellColors.set(index, path.color));
+  }
+
   levelLabel.classList.toggle("is-hard", level.isHard);
   nextLevelButton.classList.toggle("is-hard", level.isHard);
   continueHardBadge.classList.toggle("hidden", !level.isHard);
@@ -485,9 +703,19 @@ function renderLevel(): void {
     tile.setAttribute("role", "gridcell");
     tile.setAttribute("aria-label", cell.letter);
     tile.textContent = cell.letter;
+    const foundColor = foundCellColors.get(index);
+    if (foundColor) {
+      tile.classList.add("found");
+      tile.style.setProperty("--tile-color", foundColor);
+    } else if (hintedIndex === index) {
+      tile.classList.add("hinted");
+      tile.style.setProperty("--tile-color", cell.color);
+    }
     board.append(tile);
   });
   drawConnections();
+  if (foundWords.size === level.words.length) scheduleLevelCompletion();
+  saveProgress();
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -538,6 +766,7 @@ function submitSelection(): void {
   if (match) {
     foundWords.add(match.word);
     foundPaths.push({ indices: match.indices, color: match.color });
+    if (hintedIndex !== null && match.indices.includes(hintedIndex)) hintedIndex = null;
     for (const index of match.indices) {
       const tile = getTile(index);
       if (!tile) continue;
@@ -545,6 +774,7 @@ function submitSelection(): void {
       tile.classList.add("found");
       tile.style.setProperty("--tile-color", match.color);
     }
+    saveProgress();
     if (foundWords.size === level.words.length) {
       scheduleLevelCompletion();
     }
@@ -591,8 +821,10 @@ function revealHint(): void {
 
   const tile = getTile(word.indices[0]);
   if (!tile) return;
+  hintedIndex = word.indices[0];
   tile.style.setProperty("--tile-color", word.color);
   tile.classList.add("hinted");
+  saveProgress();
 }
 
 function scheduleLevelCompletion(): void {
