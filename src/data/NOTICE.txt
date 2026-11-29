@@ -1,0 +1,18 @@
+The common noun list in ru-nouns.json includes words derived from the Russian
+frequency data in wordfreq by Robyn Speer (2022), sourced from Google Books
+Ngrams, Google Books Syntactic Ngrams, the Leeds Internet Corpus, Wikipedia,
+ParaCrawl, OpenSubtitles, and SUBTLEX datasets. It is filtered to common
+nouns in the nominative singular, 4-9 letters long, with source Zipf frequency
+of at least 4.0. Theme-specific nouns are normalized from the game's existing
+curated theme lists.
+
+The wordfreq-derived data is distributed under the Creative Commons
+Attribution-ShareAlike 4.0 International license:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Source: https://github.com/rspeer/wordfreq
+Data revision: 912caf64b657478d1dff1138efdc078947d54bb1
+
+The list was morphologically normalized with pymorphy3 and pymorphy3-dicts-ru
+(MIT-licensed tools; not included in the application):
+https://github.com/no-plagiarism/pymorphy3

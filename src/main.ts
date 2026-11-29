@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import "./style.css";
+import NOUN_DICTIONARY_DATA from "./data/ru-nouns.json";
 
 declare global {
   interface Window {
@@ -23,6 +24,7 @@ const WORD_REPEAT_COOLDOWN = 12;
 const MAX_LAYOUT_ATTEMPTS = 200;
 const MAX_LAYOUT_CANDIDATES = 8;
 const PROGRESS_STORAGE_KEY = "filwords.current-progress.v1";
+const DAILY_CHALLENGE_STORAGE_KEY = "filwords.daily-challenge.v2";
 const COLORS = [
   "#8574aa", "#a86670", "#668bb5", "#bf8056", "#648a70", "#56888a",
   "#a66f91", "#8b7b62", "#6d78a3", "#8a6e5f", "#788c57", "#9372a0",
@@ -49,79 +51,6 @@ const ENDLESS_WORD_LENGTH_PATTERNS = [
   [9, 4, 5, 5, 5, 7, 7],
 ];
 const ENDLESS_HARD_WORD_LENGTH_PATTERN = [9, 9, 8, 4, 4, 4, 4];
-const WORD_BANK = [
-  "абрикос", "август", "адрес", "акула", "акцент", "алмаз", "апрель", "арбуз", "арена",
-  "балкон", "банан", "башня", "берег", "берёза", "беседа", "билет", "блин", "бокал",
-  "бровь", "бронза", "буква",
-  "вагон", "ведро", "ветер", "вишня", "вокзал", "волна", "ворота", "время",
-  "выборы", "выходы", "газета", "гвозди", "гитара", "город", "грибок", "грубый", "груша",
-  "дверь", "дерево", "деталь", "диван", "дождь", "доклад", "долина", "дорога", "дружба",
-  "доска", "друг", "желание", "жалоба", "забота", "защита", "звезда", "звонок", "зелень",
-  "зеркало", "зима", "знаток", "золото", "игра", "иголка", "игрушка", "изюм", "июль",
-  "камень", "камера", "капля", "каприз", "карандаш", "картина", "кастрюля",
-  "книга", "климат", "кнопка", "ковёр", "колено", "колесо", "комната", "компас", "корабль",
-  "корень", "корона", "костёр", "кофе", "космос", "кредит", "кресло", "кровать", "крыло",
-  "кружка", "кубик", "курица", "ладонь", "лампа", "ландыш", "лес", "летать", "лимон",
-  "линия", "лист", "лодка", "ложка", "лошадь", "любить",
-  "магазин", "магнит", "майка", "май", "малина", "маска", "мастер", "мебель", "медаль",
-  "медведь", "мелкий", "мелодия", "метель", "минута", "молоко", "море", "морозы", "мост",
-  "мудрец", "музыка", "мыло", "мяч", "надежда", "начало", "народ", "небо", "неделя",
-  "недруг", "ночь", "облака", "облако", "огонь", "огурец", "окно",
-  "океан", "октябрь", "оптика", "орех", "осень", "остров", "отдых", "отмена", "отпуск",
-  "палата", "пальто", "память", "паркет", "пароль", "певица",
-  "парк", "парус", "певец", "перец", "песок", "песня", "письмо", "планета", "плёнка",
-  "платье", "победа", "погода", "подвал", "подвиг", "подушка", "поезд", "подарок", "поклон",
-  "покров", "поле", "полоса", "помада", "помидор", "помощь", "порода", "порог", "портрет",
-  "посуда", "почерк", "праздник", "правда", "привет", "призыв", "приход", "природа", "прокат",
-  "прогулка", "просьба", "пружина", "птица",
-  "путешествие", "работа", "размер", "разрыв", "радуга", "разговор", "рассвет", "расход",
-  "рельсы", "романс", "россия", "ручка", "рыба", "салат", "самолёт", "сахар", "свеча",
-  "север", "семья", "сентябрь", "сердце", "сделка", "сирень", "свитер", "соболь",
-  "сказка", "скала", "скрипка", "снежок", "собака", "солдат", "солнце", "совсем", "сосна",
-  "спасибо", "список", "стадия", "стакан", "стена", "столик", "страна", "струна", "судьба",
-  "сумка", "сумрак", "суббота", "счастье", "тайник", "танцор", "телефон", "театры",
-  "термин", "тетрадь", "товарищ", "трамвай", "травма", "тряпка", "туман", "уборка",
-  "удочка", "улыбка", "умение", "урок", "фактор", "фасоль", "февраль", "фигуры", "фильтр",
-  "фонарь", "футбол", "хоккей", "цветок", "чайник", "человек", "чемодан", "черника",
-  "чертёж", "чёрный", "четверг", "шахтёр", "шарф", "шестой", "школа", "шоколад", "шоссе",
-  "шнурок", "щедрый", "щенок", "экран", "экскурсия", "яблоко", "ястреб", "январь",
-  "вода", "гора", "мама", "папа", "река", "снег", "луна", "сова", "лиса", "рука", "нога",
-  "день", "ночь", "соль", "стол", "стул", "лапа", "кран", "заяц", "гриб", "кожа", "враг",
-  "белка", "кошка", "мышка", "полка", "чашка", "мячик", "трава", "цветы", "шапка", "сырок",
-  "зебра", "утята", "тепло", "шарик", "рыбак", "носок", "дочка", "сосед", "запах", "губка",
-  "слово", "добро", "забор", "ветка", "игрок", "почка", "песни", "рынок", "пламя",
-  "барабан", "берлога", "верёвка", "воробей", "деревня", "девочка", "корзина", "коробка",
-  "простор", "рубашка", "самокат", "сапожки", "собачка", "тарелка", "морковь", "конфета",
-  "паровоз", "ромашка", "ребёнок", "мальчик", "котёнок", "пальчик", "ботинки", "бабочка",
-  "капуста", "карман", "снежок", "сапоги", "пирожок", "картон", "ракушка", "шарфы",
-  "аквариум", "баскетбол", "бумажник", "велосипед", "бутерброд", "горошина",
-  "карусель", "картошка", "картинка", "крокодил", "кукуруза", "мандарин",
-  "мороженое", "раскраска", "светофор", "снеговик", "телевизор", "чемпионат",
-  "черепаха", "школьник", "подсолнух", "пластилин", "светлячок", "звёздочка",
-  "пельмени", "космонавт", "пирожное", "сахарница",
-];
-const HARD_WORD_BANK = [
-  "вода", "гора", "мама", "папа", "река", "луна", "сова", "лиса", "рука", "нога",
-  "зима", "игра", "снег", "соль", "мост", "стол", "парк", "кран", "море", "орех",
-  "арбуз", "банан", "ветер", "вишня", "город", "груша", "дверь", "доска", "забор",
-  "лимон", "лодка", "маска", "майка", "песня", "птица", "сосна", "сумка", "трава",
-  "шапка", "ягода",
-  "аптека", "берёза", "гитара", "грибок", "дружба", "защита", "золото", "камера",
-  "корень", "космос", "малина", "мастер", "медаль", "музыка", "облако", "огурец",
-  "отпуск", "пальто", "погода", "посуда", "радуга", "сердце", "сирень", "сказка",
-  "собака", "солдат", "солнце", "стакан", "столик", "страна", "струна", "судьба",
-  "улыбка", "фасоль", "футбол", "цветок", "чайник", "фонарь", "шнурок", "яблоко",
-  "ястреб", "январь",
-  "барабан", "воробей", "деревня", "девочка", "корзина", "коробка", "капуста",
-  "подарок", "подушка", "природа", "самолёт", "самокат", "сапожки", "собачка",
-  "тарелка", "паровоз", "ромашка", "ребёнок", "мальчик", "ботинки", "бабочка",
-  "шоколад", "черника", "морковь", "рубашка", "пирожок", "ракушка", "игрушка",
-  "аквариум", "баскетбол", "бумажник", "велосипед", "бутерброд", "горошина",
-  "карусель", "картошка", "картинка", "крокодил", "кукуруза", "мандарин",
-  "мороженое", "раскраска", "светофор", "снеговик", "телевизор", "чемпионат",
-  "черепаха", "школьник", "подсолнух", "пластилин", "светлячок", "звёздочка",
-  "пельмени", "космонавт", "пирожное", "сахарница",
-];
 type ThemeDefinition = { id: string; label: string; words: string[] };
 const THEMES: ThemeDefinition[] = [
   {
@@ -191,24 +120,26 @@ const THEMES: ThemeDefinition[] = [
 ];
 const THEME_BY_ID = new Map<string, ThemeDefinition>();
 const THEME_DICTIONARIES = new Map<string, Set<string>>();
+const LEGACY_THEME_DICTIONARIES = new Map<string, Set<string>>();
 for (const theme of THEMES) {
   THEME_BY_ID.set(theme.id, theme);
-  THEME_DICTIONARIES.set(
+  const themeNouns = NOUN_DICTIONARY_DATA.themes.find(({ id }) => id === theme.id);
+  if (!themeNouns) throw new Error(`No noun dictionary exists for theme: ${theme.id}`);
+  LEGACY_THEME_DICTIONARIES.set(
     theme.id,
     new Set(theme.words
       .filter((word) => word.length >= 4 && word.length <= 9)
       .map((word) => word.toLocaleUpperCase("ru-RU"))),
   );
+  THEME_DICTIONARIES.set(
+    theme.id,
+    new Set(themeNouns.words.map((word) => word.toLocaleUpperCase("ru-RU"))),
+  );
 }
-const WORD_DICTIONARY = new Set(WORD_BANK
-  .filter((word) => word.length >= 4 && word.length <= 9)
-  .map((word) => word.toLocaleUpperCase("ru-RU")));
-const HARD_WORD_DICTIONARY = new Set(HARD_WORD_BANK
-  .filter((word) => word.length >= 4 && word.length <= 9)
+const WORD_DICTIONARY = new Set(NOUN_DICTIONARY_DATA.words
   .map((word) => word.toLocaleUpperCase("ru-RU")));
 const ALL_WORD_DICTIONARY = new Set([
   ...WORD_DICTIONARY,
-  ...HARD_WORD_DICTIONARY,
   ...[...THEME_DICTIONARIES.values()].flatMap((dictionary) => [...dictionary]),
 ]);
 const WORD_PREFIX_DICTIONARY = new Set([...ALL_WORD_DICTIONARY].flatMap((word) =>
@@ -230,6 +161,21 @@ type PersistedProgress = {
   level: Level | null;
   foundWords: string[];
   hintedIndex: number | null;
+};
+type PersistedDailyChallenge = {
+  version: 1;
+  date: string;
+  level: Level;
+  foundWords: string[];
+  hintedIndex: number | null;
+};
+type RegularSessionSnapshot = {
+  levelNumber: number;
+  level: Level | null;
+  foundWords: Set<string>;
+  foundPaths: ColoredPath[];
+  hintedIndex: number | null;
+  lastUsedLevels: Map<string, number>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -279,8 +225,13 @@ function isStoredLevel(value: unknown): value is Level {
   const themeDictionary = typeof value.themeId === "string"
     ? THEME_DICTIONARIES.get(value.themeId)
     : undefined;
+  const legacyThemeDictionary = typeof value.themeId === "string"
+    ? LEGACY_THEME_DICTIONARIES.get(value.themeId)
+    : undefined;
   if (value.themeId !== undefined
-    && (!themeDictionary || words.some(({ word }) => !themeDictionary.has(word)))) {
+    && (!themeDictionary || words.some(({ word }) =>
+      !themeDictionary.has(word) && !legacyThemeDictionary?.has(word),
+    ))) {
     return false;
   }
   const occupiedCells = new Set<number>();
@@ -344,7 +295,7 @@ function isStoredWordHistory(
 ): value is Record<string, number> {
   if (!isRecord(value)) return false;
   return Object.entries(value).every(([word, lastUsedLevel]) =>
-    ALL_WORD_DICTIONARY.has(word)
+    /^[А-ЯЁа-яё]{4,9}$/.test(word)
     && typeof lastUsedLevel === "number"
     && Number.isSafeInteger(lastUsedLevel)
     && lastUsedLevel >= 1
@@ -419,6 +370,21 @@ function isPersistedProgress(value: unknown): value is PersistedProgress {
     && foundWords.every((word) => level.words.some((path) => path.word === word));
 }
 
+function isPersistedDailyChallenge(value: unknown, date: string): value is PersistedDailyChallenge {
+  if (!isRecord(value) || value.version !== 1 || value.date !== date
+    || !isStoredLevel(value.level) || !value.level.isHard || value.level.themeId !== undefined
+    || !isStringArray(value.foundWords)
+    || new Set(value.foundWords).size !== value.foundWords.length) {
+    return false;
+  }
+  const savedLevel = value.level;
+  const foundWords = value.foundWords;
+  return foundWords.every((word) => savedLevel.words.some((path) => path.word === word))
+    && (value.hintedIndex === null
+      || (typeof value.hintedIndex === "number" && Number.isInteger(value.hintedIndex)
+        && value.hintedIndex >= 0 && value.hintedIndex < ROWS * COLUMNS));
+}
+
 function loadProgress(): PersistedProgress | null {
   try {
     const stored = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -433,6 +399,21 @@ function loadProgress(): PersistedProgress | null {
   }
 }
 
+function loadDailyChallenge(date: string): PersistedDailyChallenge | null {
+  try {
+    const stored = window.localStorage.getItem(DAILY_CHALLENGE_STORAGE_KEY);
+    if (stored === null) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (isRecord(parsed) && parsed.date !== date) return null;
+    if (isPersistedDailyChallenge(parsed, date)) return parsed;
+    console.error("Saved Filwords daily challenge is invalid.");
+    return null;
+  } catch (error) {
+    console.error("Unable to load Filwords daily challenge.", error);
+    return null;
+  }
+}
+
 const restoredProgress = loadProgress();
 
 const startScreen = getElement<HTMLElement>("start-screen");
@@ -442,6 +423,7 @@ const startActionLabel = getElement<HTMLSpanElement>("start-action-label");
 const startProgress = getElement<HTMLParagraphElement>("start-progress");
 const startHardBadge = getElement<HTMLSpanElement>("start-hard-badge");
 const startThemeBadge = getElement<HTMLSpanElement>("start-theme-badge");
+const dailyButton = getElement<HTMLButtonElement>("daily-button");
 const homeButton = getElement<HTMLButtonElement>("home-button");
 const nextLevelButton = getElement<HTMLButtonElement>("next-level-button");
 const continueArea = getElement<HTMLDivElement>("continue-area");
@@ -458,6 +440,8 @@ const hintButton = getElement<HTMLButtonElement>("hint-button");
 const progressDisplay = getElement<HTMLDivElement>("progress-display");
 const foundCountLabel = getElement<HTMLSpanElement>("found-count");
 const levelLabel = getElement<HTMLDivElement>("level-label");
+const gameLevelPrefix = getElement<HTMLSpanElement>("game-level-prefix");
+const gameLevel = getElement<HTMLSpanElement>("game-level");
 
 let levelNumber = restoredProgress?.levelNumber ?? 1;
 let level: Level | null = restoredProgress?.level ?? null;
@@ -476,6 +460,11 @@ level?.words.forEach(({ word }) => lastUsedLevel.set(word, levelNumber));
 let selectionColor = COLORS[0];
 let pointerIsDown = false;
 let completionTimer: number | undefined;
+let dailyButtonRefreshTimer: number | undefined;
+let isDailyChallenge = false;
+let dailyChallengeDate = "";
+let regularSessionSnapshot: RegularSessionSnapshot | null = null;
+let randomSource = Math.random;
 const hardLevelByDecade = new Map<number, number>();
 Object.entries(restoredProgress?.hardLevelsByDecade ?? {}).forEach(([decade, hardLevel]) => {
   hardLevelByDecade.set(Number(decade), hardLevel);
@@ -513,6 +502,7 @@ window.addEventListener("load", initializeTelegramWebApp, { once: true });
 initializeTelegramWebApp();
 
 startButton.addEventListener("click", startGame);
+dailyButton.addEventListener("click", startDailyChallenge);
 homeButton.addEventListener("click", showHome);
 nextLevelButton.addEventListener("click", advanceLevel);
 hintButton.addEventListener("click", revealHint);
@@ -523,6 +513,12 @@ document.addEventListener("pointercancel", onPointerUp);
 document.addEventListener("touchmove", onTouchMove, { passive: false });
 window.addEventListener("resize", drawConnections);
 updateStartLevelIndicator();
+updateDailyButton();
+scheduleDailyButtonRefresh();
+window.addEventListener("focus", updateDailyButton);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateDailyButton();
+});
 
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -547,6 +543,70 @@ function updateStartLevelIndicator(): void {
   startThemeBadge.classList.toggle("hidden", !theme);
 }
 
+function getDailyChallengeDate(): string {
+  const resetPeriod = new Date();
+  if (resetPeriod.getHours() < 12) resetPeriod.setDate(resetPeriod.getDate() - 1);
+  const year = resetPeriod.getFullYear();
+  const month = String(resetPeriod.getMonth() + 1).padStart(2, "0");
+  const day = String(resetPeriod.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function updateDailyButton(): void {
+  const challenge = loadDailyChallenge(getDailyChallengeDate());
+  const isComplete = challenge !== null && challenge.foundWords.length === challenge.level.words.length;
+  dailyButton.textContent = "Задание дня";
+  dailyButton.classList.toggle("is-complete", isComplete);
+}
+
+function scheduleDailyButtonRefresh(): void {
+  if (dailyButtonRefreshTimer !== undefined) window.clearTimeout(dailyButtonRefreshTimer);
+  const now = new Date();
+  const nextReset = new Date(now);
+  nextReset.setHours(12, 0, 0, 0);
+  if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+  dailyButtonRefreshTimer = window.setTimeout(() => {
+    updateDailyButton();
+    scheduleDailyButtonRefresh();
+  }, nextReset.getTime() - now.getTime() + 50);
+}
+
+function withSeededRandom<T>(seedText: string, callback: () => T): T {
+  let seed = 2166136261;
+  for (const character of seedText) {
+    seed = Math.imul(seed ^ character.charCodeAt(0), 16777619);
+  }
+
+  let state = seed >>> 0;
+  const previousRandomSource = randomSource;
+  randomSource = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+  try {
+    return callback();
+  } finally {
+    randomSource = previousRandomSource;
+  }
+}
+
+function generateDailyLevel(date: string): Level {
+  const previousLevelNumber = levelNumber;
+  const previousWordHistory = new Map(lastUsedLevel);
+  levelNumber = 100;
+  lastUsedLevel.clear();
+  try {
+    return withSeededRandom(date, () => generateLevel(true, undefined, true));
+  } finally {
+    levelNumber = previousLevelNumber;
+    lastUsedLevel.clear();
+    previousWordHistory.forEach((lastLevel, word) => lastUsedLevel.set(word, lastLevel));
+  }
+}
+
 function isHardLevel(number: number): boolean {
   const decade = Math.floor((number - 1) / 10);
   let hardLevel = hardLevelByDecade.get(decade);
@@ -555,7 +615,7 @@ function isHardLevel(number: number): boolean {
     const firstCandidate = decade === 0 ? firstLevel + 1 : firstLevel;
     const lastCandidate = firstLevel + 9;
     hardLevel = firstCandidate
-      + Math.floor(Math.random() * (lastCandidate - firstCandidate + 1));
+      + Math.floor(randomSource() * (lastCandidate - firstCandidate + 1));
     hardLevelByDecade.set(decade, hardLevel);
   }
   return number === hardLevel;
@@ -575,10 +635,10 @@ function getThemeForLevel(number: number): ThemeDefinition | undefined {
       .filter((levelNumber) => levelNumber >= number && levelNumber !== hardLevel);
     if (availableLevels.length === 0) return undefined;
 
-    const levelNumber = availableLevels[Math.floor(Math.random() * availableLevels.length)];
+    const levelNumber = availableLevels[Math.floor(randomSource() * availableLevels.length)];
     const previousThemeId = themeLevelByDecade.get(decade - 1)?.themeId;
     const availableThemes = THEMES.filter((candidate) => candidate.id !== previousThemeId);
-    const theme = availableThemes[Math.floor(Math.random() * availableThemes.length)];
+    const theme = availableThemes[Math.floor(randomSource() * availableThemes.length)];
     schedule = { levelNumber, themeId: theme.id };
     themeLevelByDecade.set(decade, schedule);
   }
@@ -628,6 +688,27 @@ function saveProgress(): void {
   }
 }
 
+function saveDailyChallenge(): void {
+  if (!isDailyChallenge || !level) return;
+  const challenge: PersistedDailyChallenge = {
+    version: 1,
+    date: dailyChallengeDate,
+    level,
+    foundWords: [...foundWords],
+    hintedIndex,
+  };
+  try {
+    window.localStorage.setItem(DAILY_CHALLENGE_STORAGE_KEY, JSON.stringify(challenge));
+  } catch (error) {
+    console.error("Unable to save Filwords daily challenge.", error);
+  }
+}
+
+function saveActiveProgress(): void {
+  if (isDailyChallenge) saveDailyChallenge();
+  else saveProgress();
+}
+
 function startGame(): void {
   startScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
@@ -639,12 +720,42 @@ function startGame(): void {
   drawConnections();
 }
 
+function startDailyChallenge(): void {
+  const date = getDailyChallengeDate();
+  const challenge = loadDailyChallenge(date);
+  const dailyLevel = challenge?.level ?? generateDailyLevel(date);
+  regularSessionSnapshot = {
+    levelNumber,
+    level,
+    foundWords,
+    foundPaths,
+    hintedIndex,
+    lastUsedLevels: new Map(lastUsedLevel),
+  };
+  isDailyChallenge = true;
+  dailyChallengeDate = date;
+  levelNumber = 100;
+  level = dailyLevel;
+  foundWords = new Set(challenge?.foundWords ?? []);
+  foundPaths = level.words
+    .filter(({ word }) => foundWords.has(word))
+    .map(({ indices, color }) => ({ indices, color }));
+  hintedIndex = challenge?.hintedIndex ?? null;
+  selectedIndices = [];
+  startScreen.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  renderLevel();
+  drawConnections();
+}
+
 function showHome(): void {
   pointerIsDown = false;
   clearSelection();
+  if (isDailyChallenge) restoreRegularSession();
   startScreen.classList.remove("hidden");
   gameScreen.classList.add("hidden");
   updateStartLevelIndicator();
+  updateDailyButton();
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     startScreen.animate(
       [
@@ -654,6 +765,23 @@ function showHome(): void {
       { duration: 180, easing: "ease-out" },
     );
   }
+}
+
+function restoreRegularSession(): void {
+  saveDailyChallenge();
+  const snapshot = regularSessionSnapshot;
+  if (!snapshot) throw new Error("Cannot exit the daily challenge without a saved regular session");
+  levelNumber = snapshot.levelNumber;
+  level = snapshot.level;
+  foundWords = snapshot.foundWords;
+  foundPaths = snapshot.foundPaths;
+  hintedIndex = snapshot.hintedIndex;
+  lastUsedLevel.clear();
+  snapshot.lastUsedLevels.forEach((lastLevel, word) => lastUsedLevel.set(word, lastLevel));
+  regularSessionSnapshot = null;
+  isDailyChallenge = false;
+  dailyChallengeDate = "";
+  gameScreen.classList.remove("is-daily");
 }
 
 function createLevel(): void {
@@ -669,31 +797,49 @@ function createLevel(): void {
   saveProgress();
 }
 
-function generateLevel(isHard: boolean, theme?: ThemeDefinition): Level {
+function generateLevel(isHard: boolean, theme?: ThemeDefinition, stableWordOrder = false): Level {
   const dictionary = theme
     ? THEME_DICTIONARIES.get(theme.id)
-    : isHard ? HARD_WORD_DICTIONARY : WORD_DICTIONARY;
+    : WORD_DICTIONARY;
   if (!dictionary) throw new Error(`No word dictionary exists for theme: ${theme?.id}`);
-  const candidates = [...dictionary].sort((first, second) =>
-    first.localeCompare(second, "ru-RU"),
-  );
-  const availableByLength = new Map<number, string[]>();
-  for (let wordLength = 4; wordLength <= 9; wordLength += 1) {
-    availableByLength.set(wordLength, candidates.filter((word) => {
-      if (word.length !== wordLength) return false;
-      const lastLevel = lastUsedLevel.get(word);
-      return lastLevel === undefined || levelNumber - lastLevel >= WORD_REPEAT_COOLDOWN;
-    }));
+  const candidates = [...dictionary].sort(stableWordOrder
+    ? (first, second) => first < second ? -1 : first > second ? 1 : 0
+    : (first, second) => first.localeCompare(second, "ru-RU"));
+  const patterns = getWordLengthPatterns(levelNumber, isHard);
+  let availableByLength = new Map<number, string[]>();
+  let firstWordSet: string[] | null = null;
+  let allowRepeatedFirstLetters = false;
+  for (let minimumRepeatGap = WORD_REPEAT_COOLDOWN; minimumRepeatGap >= 0; minimumRepeatGap -= 1) {
+    availableByLength = new Map<number, string[]>();
+    for (let wordLength = 4; wordLength <= 9; wordLength += 1) {
+      availableByLength.set(wordLength, candidates.filter((word) => {
+        if (word.length !== wordLength) return false;
+        const lastLevel = lastUsedLevel.get(word);
+        return lastLevel === undefined || levelNumber - lastLevel >= minimumRepeatGap;
+      }));
+    }
+    firstWordSet = chooseWordSet(availableByLength, patterns);
+    if (firstWordSet) break;
+    firstWordSet = chooseWordSet(availableByLength, patterns, false);
+    if (firstWordSet) {
+      allowRepeatedFirstLetters = true;
+      break;
+    }
   }
+  if (!firstWordSet) throw new Error("No playable set of words is available");
 
   let bestLevel: Level | null = null;
   let bestWords: string[] = [];
   let fewestDistractors = Number.POSITIVE_INFINITY;
+  let fallbackLevel: Level | null = null;
+  let fallbackWords: string[] = [];
+  let fewestAmbiguousWords = Number.POSITIVE_INFINITY;
   let validCandidates = 0;
-  const patterns = getWordLengthPatterns(levelNumber, isHard);
 
   for (let attempt = 0; attempt < MAX_LAYOUT_ATTEMPTS; attempt += 1) {
-    const selectedWords = chooseWordSet(availableByLength, patterns);
+    const selectedWords = attempt === 0
+      ? firstWordSet
+      : chooseWordSet(availableByLength, patterns, !allowRepeatedFirstLetters);
     if (!selectedWords) throw new Error("No playable set of words is available");
 
     const words = shuffle(selectedWords);
@@ -726,15 +872,23 @@ function generateLevel(isHard: boolean, theme?: ThemeDefinition): Level {
       });
     });
 
-    if (!hasUnambiguousWordPaths(wordPaths, grid)) continue;
-    validCandidates += 1;
-    const distractors = countDistractorWordPaths(wordPaths, grid);
     const candidateLevel: Level = {
       words: wordPaths,
       grid,
       isHard,
       ...(theme ? { themeId: theme.id } : {}),
     };
+    const ambiguousWords = countAmbiguousWordPaths(wordPaths, grid);
+    if (ambiguousWords > 0) {
+      if (ambiguousWords < fewestAmbiguousWords) {
+        fallbackLevel = candidateLevel;
+        fallbackWords = words;
+        fewestAmbiguousWords = ambiguousWords;
+      }
+      continue;
+    }
+    validCandidates += 1;
+    const distractors = countDistractorWordPaths(wordPaths, grid);
     if (distractors === 0) {
       words.forEach((word) => lastUsedLevel.set(word, levelNumber));
       return candidateLevel;
@@ -751,12 +905,17 @@ function generateLevel(isHard: boolean, theme?: ThemeDefinition): Level {
     bestWords.forEach((word) => lastUsedLevel.set(word, levelNumber));
     return bestLevel;
   }
+  if (fallbackLevel) {
+    fallbackWords.forEach((word) => lastUsedLevel.set(word, levelNumber));
+    return fallbackLevel;
+  }
   throw new Error("Could not generate an unambiguous level");
 }
 
 function chooseWordSet(
   availableByLength: Map<number, string[]>,
   patterns: number[][],
+  requireUniqueFirstLetters = true,
 ): string[] | null {
   for (const pattern of shuffle([...patterns])) {
     const lengths = shuffle([...pattern]);
@@ -765,7 +924,9 @@ function chooseWordSet(
     function chooseNext(position: number): boolean {
       if (position === lengths.length) return true;
       const available = shuffle((availableByLength.get(lengths[position]) ?? [])
-        .filter((word) => !chosen.some((selected) => selected[0] === word[0])));
+        .filter((word) => !chosen.includes(word)
+          && (!requireUniqueFirstLetters
+            || !chosen.some((selected) => selected[0] === word[0]))));
 
       for (const word of available) {
         chosen.push(word);
@@ -780,21 +941,10 @@ function chooseWordSet(
   return null;
 }
 
-function hasUnambiguousWordPaths(words: WordPath[], grid: Cell[]): boolean {
+function countAmbiguousWordPaths(words: WordPath[], grid: Cell[]): number {
   const letters = grid.map((cell) => cell.letter);
-  return words.every(({ word, indices }) => {
-    const wordCells = new Set(indices);
-    const firstIndex = indices[0];
-    if (getNeighbors(firstIndex).some((neighbor) =>
-      !wordCells.has(neighbor) && letters[neighbor] === word[0],
-    )) {
-      return false;
-    }
-
-    const prefix = word.slice(0, Math.min(3, word.length));
-    return hasUniqueSpellingPath(prefix, indices.slice(0, prefix.length), letters)
-      && hasUniqueSpellingPath(word, indices, letters);
-  });
+  return words.reduce((count, { word, indices }) =>
+    count + (hasUniqueSpellingPath(word, indices, letters) ? 0 : 1), 0);
 }
 
 function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
@@ -894,7 +1044,7 @@ function createHamiltonianPath(): number[] {
   const cellCount = ROWS * COLUMNS;
 
   for (let attempt = 0; attempt < 12; attempt += 1) {
-    const path = [Math.floor(Math.random() * cellCount)];
+    const path = [Math.floor(randomSource() * cellCount)];
     const used = new Set(path);
     let remainingSearchNodes = 6000;
 
@@ -940,16 +1090,20 @@ function getNeighbors(index: number): number[] {
 }
 
 function renderLevel(): void {
-  getElement<HTMLSpanElement>("game-level").textContent = String(levelNumber);
-  updateStartLevelIndicator();
+  gameLevelPrefix.textContent = isDailyChallenge ? "Задание дня" : "Уровень";
+  gameLevel.textContent = String(levelNumber);
+  gameLevel.classList.toggle("hidden", isDailyChallenge);
+  if (!isDailyChallenge) updateStartLevelIndicator();
   const theme = level?.themeId ? THEME_BY_ID.get(level.themeId) : undefined;
   themeDisplay.textContent = theme ? `Тематика: ${theme.label}` : "";
   themeDisplay.classList.toggle("hidden", !theme);
   gameScreen.classList.toggle("has-theme", Boolean(theme));
+  gameScreen.classList.toggle("is-daily", isDailyChallenge);
   wordPreview.textContent = "";
   wordPreview.parentElement?.classList.add("hidden");
   continueArea.classList.add("hidden");
   continueArea.classList.remove("is-entering");
+  nextLevelButton.textContent = isDailyChallenge ? "На главную" : "Продолжить";
   gameActions.classList.remove("hidden", "is-leaving");
   if (completionTimer !== undefined) window.clearTimeout(completionTimer);
   completionTimer = undefined;
@@ -991,7 +1145,7 @@ function renderLevel(): void {
   });
   drawConnections();
   if (foundWords.size === level.words.length) scheduleLevelCompletion();
-  saveProgress();
+  saveActiveProgress();
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -1070,7 +1224,7 @@ function submitSelection(): void {
     if (foundWords.size === level.words.length) {
       scheduleLevelCompletion();
     }
-    saveProgress();
+    saveActiveProgress();
   }
 
   clearSelection();
@@ -1107,6 +1261,10 @@ function clearSelection(): void {
 
 function advanceLevel(): void {
   if (!level || foundWords.size !== level.words.length) return;
+  if (isDailyChallenge) {
+    showHome();
+    return;
+  }
   levelNumber += 1;
   createLevel();
 }
@@ -1123,18 +1281,26 @@ function revealHint(): void {
   hintedIndex = word.indices[0];
   tile.style.setProperty("--tile-color", word.color);
   tile.classList.add("hinted");
-  saveProgress();
+  saveActiveProgress();
 }
 
 function scheduleLevelCompletion(): void {
-  const nextLevelNumber = levelNumber + 1;
-  const nextLevelIsHard = isHardLevel(nextLevelNumber);
-  const nextTheme = getThemeForLevel(nextLevelNumber);
-  nextLevelButton.classList.toggle("is-hard", nextLevelIsHard);
-  nextLevelButton.classList.toggle("is-theme", Boolean(nextTheme));
-  continueHardBadge.classList.toggle("hidden", !nextLevelIsHard);
-  continueThemeBadge.textContent = nextTheme ? `Тематика: ${nextTheme.label}` : "";
-  continueThemeBadge.classList.toggle("hidden", !nextTheme);
+  if (isDailyChallenge) {
+    nextLevelButton.textContent = "На главную";
+    nextLevelButton.classList.remove("is-hard", "is-theme");
+    continueHardBadge.classList.add("hidden");
+    continueThemeBadge.classList.add("hidden");
+  } else {
+    const nextLevelNumber = levelNumber + 1;
+    const nextLevelIsHard = isHardLevel(nextLevelNumber);
+    const nextTheme = getThemeForLevel(nextLevelNumber);
+    nextLevelButton.textContent = "Продолжить";
+    nextLevelButton.classList.toggle("is-hard", nextLevelIsHard);
+    nextLevelButton.classList.toggle("is-theme", Boolean(nextTheme));
+    continueHardBadge.classList.toggle("hidden", !nextLevelIsHard);
+    continueThemeBadge.textContent = nextTheme ? `Тематика: ${nextTheme.label}` : "";
+    continueThemeBadge.classList.toggle("hidden", !nextTheme);
+  }
   gameActions.classList.add("is-leaving");
   completionTimer = window.setTimeout(() => {
     gameActions.classList.add("hidden");
@@ -1194,7 +1360,7 @@ function isFoundCell(index: number): boolean {
 
 function shuffle<T>(items: T[]): T[] {
   for (let i = items.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(randomSource() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
   }
   return items;
