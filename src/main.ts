@@ -25,6 +25,7 @@ const MAX_LAYOUT_ATTEMPTS = 200;
 const MAX_LAYOUT_CANDIDATES = 8;
 const PROGRESS_STORAGE_KEY = "filwords.current-progress.v1";
 const DAILY_CHALLENGE_STORAGE_KEY = "filwords.daily-challenge.v2";
+const MODE_STORAGE_KEY = "filwords.mode-hard.v1";
 const COLORS = [
   "#8574aa", "#a86670", "#668bb5", "#bf8056", "#648a70", "#56888a",
   "#a66f91", "#8b7b62", "#6d78a3", "#8a6e5f", "#788c57", "#9372a0",
@@ -168,6 +169,14 @@ type PersistedDailyChallenge = {
   level: Level;
   foundWords: string[];
   hintedIndex: number | null;
+};
+type PersistedModeProgress = {
+  version: 1;
+  boardNumber: number;
+  level: Level | null;
+  foundWords: string[];
+  hintedIndex: number | null;
+  wordLastUsedLevels?: Record<string, number>;
 };
 type RegularSessionSnapshot = {
   levelNumber: number;
@@ -385,6 +394,30 @@ function isPersistedDailyChallenge(value: unknown, date: string): value is Persi
         && value.hintedIndex >= 0 && value.hintedIndex < ROWS * COLUMNS));
 }
 
+function isPersistedModeProgress(value: unknown): value is PersistedModeProgress {
+  if (!isRecord(value) || value.version !== 1
+    || typeof value.boardNumber !== "number" || !Number.isSafeInteger(value.boardNumber)
+    || value.boardNumber < 1) {
+    return false;
+  }
+
+  const level = value.level;
+  const foundWords = value.foundWords;
+  const hintedIndex = value.hintedIndex;
+  if (!isStringArray(foundWords) || new Set(foundWords).size !== foundWords.length
+    || (level !== null && !isStoredLevel(level))
+    || (hintedIndex !== null
+      && (typeof hintedIndex !== "number" || !Number.isInteger(hintedIndex)
+        || hintedIndex < 0 || hintedIndex >= ROWS * COLUMNS))
+    || (value.wordLastUsedLevels !== undefined
+      && !isStoredWordHistory(value.wordLastUsedLevels, value.boardNumber))) {
+    return false;
+  }
+
+  if (level === null) return foundWords.length === 0 && hintedIndex === null;
+  return foundWords.every((word) => level.words.some((path) => path.word === word));
+}
+
 function loadProgress(): PersistedProgress | null {
   try {
     const stored = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -414,8 +447,21 @@ function loadDailyChallenge(date: string): PersistedDailyChallenge | null {
   }
 }
 
-const restoredProgress = loadProgress();
+function loadModeProgress(): PersistedModeProgress | null {
+  try {
+    const stored = window.localStorage.getItem(MODE_STORAGE_KEY);
+    if (stored === null) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (isPersistedModeProgress(parsed)) return parsed;
+    console.error("Saved Filwords mode progress is invalid; starting a new board.");
+    return null;
+  } catch (error) {
+    console.error("Unable to load Filwords mode progress.", error);
+    return null;
+  }
+}
 
+const restoredProgress = loadProgress();
 const startScreen = getElement<HTMLElement>("start-screen");
 const gameScreen = getElement<HTMLElement>("game-screen");
 const levelTimeline = getElement<HTMLDivElement>("level-timeline");
@@ -446,6 +492,12 @@ const foundCountLabel = getElement<HTMLSpanElement>("found-count");
 const levelLabel = getElement<HTMLDivElement>("level-label");
 const gameLevelPrefix = getElement<HTMLSpanElement>("game-level-prefix");
 const gameLevel = getElement<HTMLSpanElement>("game-level");
+const modeHardButton = getElement<HTMLButtonElement>("mode-hard-button");
+
+let isEndlessMode = false;
+let modeWordDictionary: Set<string> | null = null;
+let modePrefixDictionary: Set<string> | null = null;
+
 
 let levelNumber = restoredProgress?.levelNumber ?? 1;
 let level: Level | null = restoredProgress?.level ?? null;
@@ -507,6 +559,7 @@ initializeTelegramWebApp();
 
 startButton.addEventListener("click", startGame);
 dailyButton.addEventListener("click", startDailyChallenge);
+modeHardButton.addEventListener("click", () => void startHardMode());
 homeButton.addEventListener("click", showHome);
 nextLevelButton.addEventListener("click", advanceLevel);
 hintButton.addEventListener("click", revealHint);
@@ -719,8 +772,26 @@ function saveDailyChallenge(): void {
   }
 }
 
+function saveModeProgress(): void {
+  if (!isEndlessMode || !level) return;
+  const progress: PersistedModeProgress = {
+    version: 1,
+    boardNumber: levelNumber,
+    level,
+    foundWords: [...foundWords],
+    hintedIndex,
+    wordLastUsedLevels: Object.fromEntries(lastUsedLevel),
+  };
+  try {
+    window.localStorage.setItem(MODE_STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.error("Unable to save Filwords mode progress.", error);
+  }
+}
+
 function saveActiveProgress(): void {
-  if (isDailyChallenge) saveDailyChallenge();
+  if (isEndlessMode) saveModeProgress();
+  else if (isDailyChallenge) saveDailyChallenge();
   else saveProgress();
 }
 
@@ -763,10 +834,82 @@ function startDailyChallenge(): void {
   drawConnections();
 }
 
+async function loadModeDictionaries(): Promise<void> {
+  if (modeWordDictionary) return;
+  const module = await import("./data/ru-word-forms.json");
+  const forms = (module.default as { forms: string[] }).forms;
+  const dictionary = new Set(forms.map((word) => word.toLocaleUpperCase("ru-RU")));
+  modeWordDictionary = dictionary;
+  modePrefixDictionary = new Set([...dictionary].flatMap((word) =>
+    Array.from({ length: word.length - 1 }, (_, index) => word.slice(0, index + 1)),
+  ));
+}
+
+async function startHardMode(): Promise<void> {
+  if (isEndlessMode) return;
+  try {
+    await loadModeDictionaries();
+  } catch (error) {
+    console.error("Unable to load the hard mode dictionary.", error);
+    return;
+  }
+
+  saveProgress();
+  pointerIsDown = false;
+  clearSelection();
+  isEndlessMode = true;
+  lastUsedLevel.clear();
+
+  const stored = loadModeProgress();
+  if (stored) {
+    levelNumber = stored.boardNumber;
+    level = stored.level;
+    foundWords = new Set(stored.foundWords);
+    hintedIndex = stored.hintedIndex;
+    Object.entries(stored.wordLastUsedLevels ?? {}).forEach(([word, lastLevel]) => {
+      lastUsedLevel.set(word, lastLevel);
+    });
+  } else {
+    levelNumber = 1;
+    level = null;
+    foundWords = new Set();
+    hintedIndex = null;
+  }
+
+  startScreen.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  if (level) {
+    renderLevel();
+  } else {
+    createModeLevel();
+  }
+  drawConnections();
+}
+
+function exitHardMode(): void {
+  saveModeProgress();
+  isEndlessMode = false;
+  const restored = loadProgress();
+  levelNumber = restored?.levelNumber ?? 1;
+  level = restored?.level ?? null;
+  foundWords = new Set(restored?.foundWords ?? []);
+  hintedIndex = restored?.hintedIndex ?? null;
+  foundPaths = level
+    ? level.words
+      .filter(({ word }) => foundWords.has(word))
+      .map(({ indices, color }) => ({ indices, color }))
+    : [];
+  lastUsedLevel.clear();
+  Object.entries(restored?.wordLastUsedLevels ?? {}).forEach(([word, lastLevel]) => {
+    lastUsedLevel.set(word, lastLevel);
+  });
+}
+
 function showHome(): void {
   pointerIsDown = false;
   clearSelection();
-  if (isDailyChallenge) restoreRegularSession();
+  if (isEndlessMode) exitHardMode();
+  else if (isDailyChallenge) restoreRegularSession();
   startScreen.classList.remove("hidden");
   gameScreen.classList.add("hidden");
   updateStartLevelIndicator();
@@ -812,15 +955,29 @@ function createLevel(): void {
   saveProgress();
 }
 
+function createModeLevel(): void {
+  foundWords = new Set();
+  foundPaths = [];
+  selectedIndices = [];
+  hintedIndex = null;
+  level = generateLevel(true);
+  renderLevel();
+  saveModeProgress();
+}
+
 function generateLevel(isHard: boolean, theme?: ThemeDefinition, stableWordOrder = false): Level {
   const dictionary = theme
     ? THEME_DICTIONARIES.get(theme.id)
-    : WORD_DICTIONARY;
+    : isEndlessMode
+      ? modeWordDictionary
+      : WORD_DICTIONARY;
   if (!dictionary) throw new Error(`No word dictionary exists for theme: ${theme?.id}`);
   const candidates = [...dictionary].sort(stableWordOrder
     ? (first, second) => first < second ? -1 : first > second ? 1 : 0
     : (first, second) => first.localeCompare(second, "ru-RU"));
-  const patterns = getWordLengthPatterns(levelNumber, isHard);
+  const patterns = isEndlessMode
+    ? [ENDLESS_HARD_WORD_LENGTH_PATTERN]
+    : getWordLengthPatterns(levelNumber, isHard);
   let availableByLength = new Map<number, string[]>();
   let firstWordSet: string[] | null = null;
   let allowRepeatedFirstLetters = false;
@@ -903,7 +1060,12 @@ function generateLevel(isHard: boolean, theme?: ThemeDefinition, stableWordOrder
       continue;
     }
     validCandidates += 1;
-    const distractors = countDistractorWordPaths(wordPaths, grid);
+    const distractors = countDistractorWordPaths(
+      wordPaths,
+      grid,
+      isEndlessMode && modeWordDictionary ? modeWordDictionary : ALL_WORD_DICTIONARY,
+      isEndlessMode && modePrefixDictionary ? modePrefixDictionary : WORD_PREFIX_DICTIONARY,
+    );
     if (distractors === 0) {
       words.forEach((word) => lastUsedLevel.set(word, levelNumber));
       return candidateLevel;
@@ -962,7 +1124,12 @@ function countAmbiguousWordPaths(words: WordPath[], grid: Cell[]): number {
     count + (hasUniqueSpellingPath(word, indices, letters) ? 0 : 1), 0);
 }
 
-function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
+function countDistractorWordPaths(
+  words: WordPath[],
+  grid: Cell[],
+  wordDictionary: Set<string> = ALL_WORD_DICTIONARY,
+  prefixDictionary: Set<string> = WORD_PREFIX_DICTIONARY,
+): number {
   const selectedWords = new Set(words.map(({ word }) => word));
   const letters = grid.map((cell) => cell.letter);
   const visited = new Set<number>();
@@ -975,7 +1142,7 @@ function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
     const sequence = previous + letters[index];
 
     if (sequence.length >= 4
-      && ALL_WORD_DICTIONARY.has(sequence)
+      && wordDictionary.has(sequence)
       && !selectedWords.has(sequence)) {
       const forward = path.join(",");
       const reverse = [...path].reverse().join(",");
@@ -983,7 +1150,7 @@ function countDistractorWordPaths(words: WordPath[], grid: Cell[]): number {
       distractors.add(`${sequence}:${route}`);
     }
 
-    if (sequence.length < 9 && WORD_PREFIX_DICTIONARY.has(sequence)) {
+    if (sequence.length < 9 && prefixDictionary.has(sequence)) {
       for (const neighbor of getNeighbors(index)) {
         if (!visited.has(neighbor)) search(neighbor, sequence);
       }
@@ -1105,10 +1272,12 @@ function getNeighbors(index: number): number[] {
 }
 
 function renderLevel(): void {
-  gameLevelPrefix.textContent = isDailyChallenge ? "Задание дня" : "Уровень";
-  gameLevel.textContent = String(levelNumber);
+  gameLevelPrefix.textContent = isEndlessMode
+    ? "Режим"
+    : isDailyChallenge ? "Задание дня" : "Уровень";
+  gameLevel.textContent = isEndlessMode ? "Сложно" : String(levelNumber);
   gameLevel.classList.toggle("hidden", isDailyChallenge);
-  if (!isDailyChallenge) updateStartLevelIndicator();
+  if (!isDailyChallenge && !isEndlessMode) updateStartLevelIndicator();
   const theme = level?.themeId ? THEME_BY_ID.get(level.themeId) : undefined;
   themeDisplay.textContent = theme ? `Тематика: ${theme.label}` : "";
   themeDisplay.classList.toggle("hidden", !theme);
@@ -1276,6 +1445,11 @@ function clearSelection(): void {
 
 function advanceLevel(): void {
   if (!level || foundWords.size !== level.words.length) return;
+  if (isEndlessMode) {
+    levelNumber += 1;
+    createModeLevel();
+    return;
+  }
   if (isDailyChallenge) {
     showHome();
     return;
@@ -1300,7 +1474,12 @@ function revealHint(): void {
 }
 
 function scheduleLevelCompletion(): void {
-  if (isDailyChallenge) {
+  if (isEndlessMode) {
+    nextLevelButton.textContent = "Продолжить";
+    nextLevelButton.classList.remove("is-hard", "is-theme");
+    continueHardBadge.classList.add("hidden");
+    continueThemeBadge.classList.add("hidden");
+  } else if (isDailyChallenge) {
     nextLevelButton.textContent = "На главную";
     nextLevelButton.classList.remove("is-hard", "is-theme");
     continueHardBadge.classList.add("hidden");
