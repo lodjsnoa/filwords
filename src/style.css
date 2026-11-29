@@ -171,6 +171,7 @@ h1 {
 }
 
 .game-screen {
+  --game-content-lift: clamp(8px, calc((var(--stable-viewport-height) - 400px) * 0.1), 18px);
   align-items: stretch;
   gap: 8px;
 }
@@ -274,6 +275,7 @@ h1 {
   border-radius: 16px;
   background: #171717;
   margin: auto;
+  transform: translateY(calc(0px - var(--game-content-lift)));
 }
 
 .connections {
@@ -342,7 +344,7 @@ h1 {
 .continue-area {
   position: absolute;
   z-index: 3;
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px + var(--game-content-lift));
   left: 50%;
   display: flex;
   width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 196px) * 0.8));
@@ -359,7 +361,7 @@ h1 {
 .game-actions {
   position: absolute;
   z-index: 3;
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px + var(--game-content-lift));
   left: 50%;
   display: flex;
   container-name: game-actions;
@@ -463,6 +465,7 @@ h1 {
 }
 
 @media (orientation: landscape) and (max-width: 900px) {
+  .game-screen { --game-content-lift: 0px; }
   .board-wrap {
     place-items: start center;
   }
