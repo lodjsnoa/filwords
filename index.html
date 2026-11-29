@@ -30,6 +30,7 @@
           </div>
         </header>
 
+        <div class="word-display theme-display hidden" id="theme-display" aria-live="polite" aria-label="Тематика уровня"></div>
         <div class="word-display hidden" aria-live="polite" aria-label="Выделяемое слово">
           <span id="word-preview"></span>
         </div>
@@ -60,8 +61,9 @@
           <button class="continue-button" id="next-level-button" type="button">Продолжить</button>
         </div>
       </section>
+
     </main>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

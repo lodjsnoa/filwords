@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import "./style.css";
 
 declare global {
@@ -6,7 +7,11 @@ declare global {
       WebApp?: {
         ready: () => void;
         expand: () => void;
+        isVersionAtLeast?: (version: string) => boolean;
         disableVerticalSwipes?: () => void;
+        HapticFeedback?: {
+          impactOccurred?: (style: "light" | "medium" | "heavy" | "rigid" | "soft") => void;
+        };
       };
     };
   }
@@ -117,26 +122,110 @@ const HARD_WORD_BANK = [
   "черепаха", "школьник", "подсолнух", "пластилин", "светлячок", "звёздочка",
   "пельмени", "космонавт", "пирожное", "сахарница",
 ];
+type ThemeDefinition = { id: string; label: string; words: string[] };
+const THEMES: ThemeDefinition[] = [
+  {
+    id: "winter",
+    label: "Зима",
+    words: [
+      "зима", "снег", "шуба", "лыжи", "иней", "мороз", "вьюга", "холод", "каток",
+      "санки", "шарф", "буран", "пурга", "стужа", "коньки", "снежок", "снежки",
+      "зимний", "наледь", "ледник", "тёплый", "снегом", "снегам", "зимник",
+      "снегирь", "снежный", "пуховик", "ледокол", "ледянка", "полозья", "варежки",
+      "лыжник", "морозец", "гололёд", "ледяной", "катание", "снеговик", "снежинка",
+      "сосулька", "снегопад", "заморозки", "снегоходы", "снегирями",
+    ],
+  },
+  {
+    id: "food",
+    label: "Еда",
+    words: [
+      "торт", "хлеб", "каша", "сыр", "рыба", "соль", "соус", "кекс", "борщ", "ужин",
+      "масло", "пицца", "салат", "сахар", "булка", "банан", "перец", "тесто", "пирог",
+      "слива", "груша", "лимон", "ягода", "тосты", "яблоко", "огурец", "молоко",
+      "компот", "творог", "сливки", "блинцы", "финики", "арахис", "гренки", "фасоль",
+      "конфета", "морковь", "сметана", "варенье", "овсянка", "блинчик", "выпечка",
+      "пирожки", "пельмени", "шоколад", "макароны", "клубника", "мандарин", "черника",
+      "пирожное", "картошка", "ватрушка", "бутерброд", "мороженое", "запеканка",
+      "сковорода",
+    ],
+  },
+  {
+    id: "animals",
+    label: "Животные",
+    words: [
+      "утка", "слон", "волк", "лиса", "коза", "тигр", "гусь", "крот", "рысь", "белка",
+      "кошка", "мышка", "кобра", "выдра", "песец", "хомяк", "лемур", "баран", "кабан",
+      "собака", "корова", "кролик", "лошадь", "барсук", "свинья", "птенец", "белуга",
+      "медведь", "пингвин", "бегемот", "верблюд", "носорог", "кенгуру", "дельфин",
+      "белочка", "крокодил", "обезьяна", "черепаха", "ящерица", "антилопа", "бурундук",
+      "динозавр", "щеночек", "слонёнок", "барсучок", "бобрёнок", "черепахи", "крокодилы",
+      "динозавры", "обезьянка",
+    ],
+  },
+  {
+    id: "nature",
+    label: "Природа",
+    words: [
+      "поле", "гора", "море", "река", "лист", "роща", "гроза", "гром", "берег", "ветер",
+      "туман", "трава", "ягода", "земля", "ручей", "сосна", "осина", "шишка", "капля",
+      "листва", "облако", "радуга", "камень", "поляна", "берёза", "родник", "грибок",
+      "дождик", "лужица", "молния", "цветок", "восход", "клевер", "ландыш", "природа",
+      "водопад", "бабочка", "рассвет", "дубрава", "черника", "листопад", "грозовой",
+      "кустарник", "цветение", "водоросли", "насекомое", "подсолнух", "первоцвет",
+    ],
+  },
+  {
+    id: "travel",
+    label: "Путешествия",
+    words: [
+      "путь", "мост", "порт", "такси", "рейс", "отель", "метро", "поезд", "улица",
+      "город", "карта", "рынок", "берег", "паром", "шоссе", "билет", "вокзал", "автобус",
+      "багаж", "туризм", "рюкзак", "мостик", "машина", "дорога", "трамвай", "самолёт",
+      "поездка", "маршрут", "чемодан", "дорожка", "путёвка", "стоянка", "посадка",
+      "таксист", "курорт", "водитель", "пароход", "аэропорт", "турникет", "каникулы",
+      "тропинка", "кораблик", "гостиница", "экскурсия", "проводник", "остановка",
+      "самолётик", "пассажир", "автобусный",
+    ],
+  },
+];
+const THEME_BY_ID = new Map<string, ThemeDefinition>();
+const THEME_DICTIONARIES = new Map<string, Set<string>>();
+for (const theme of THEMES) {
+  THEME_BY_ID.set(theme.id, theme);
+  THEME_DICTIONARIES.set(
+    theme.id,
+    new Set(theme.words
+      .filter((word) => word.length >= 4 && word.length <= 9)
+      .map((word) => word.toLocaleUpperCase("ru-RU"))),
+  );
+}
 const WORD_DICTIONARY = new Set(WORD_BANK
   .filter((word) => word.length >= 4 && word.length <= 9)
   .map((word) => word.toLocaleUpperCase("ru-RU")));
 const HARD_WORD_DICTIONARY = new Set(HARD_WORD_BANK
   .filter((word) => word.length >= 4 && word.length <= 9)
   .map((word) => word.toLocaleUpperCase("ru-RU")));
-const ALL_WORD_DICTIONARY = new Set([...WORD_DICTIONARY, ...HARD_WORD_DICTIONARY]);
+const ALL_WORD_DICTIONARY = new Set([
+  ...WORD_DICTIONARY,
+  ...HARD_WORD_DICTIONARY,
+  ...[...THEME_DICTIONARIES.values()].flatMap((dictionary) => [...dictionary]),
+]);
 const WORD_PREFIX_DICTIONARY = new Set([...ALL_WORD_DICTIONARY].flatMap((word) =>
   Array.from({ length: word.length - 1 }, (_, index) => word.slice(0, index + 1)),
 ));
 
 type Cell = { letter: string; row: number; column: number; color: string };
 type WordPath = { word: string; indices: number[]; color: string };
-type Level = { words: WordPath[]; grid: Cell[]; isHard: boolean };
+type Level = { words: WordPath[]; grid: Cell[]; isHard: boolean; themeId?: string };
 type ColoredPath = { indices: number[]; color: string };
+type ThemeSchedule = { levelNumber: number; themeId: string };
 type PersistedProgress = {
   version: 1;
   levelNumber: number;
   hardLevelNumber: number;
   hardLevelsByDecade?: Record<string, number>;
+  themeLevelsByDecade?: Record<string, ThemeSchedule>;
   wordLastUsedLevels?: Record<string, number>;
   level: Level | null;
   foundWords: string[];
@@ -175,6 +264,9 @@ function isStoredWordPath(value: unknown): value is WordPath {
 
 function isStoredLevel(value: unknown): value is Level {
   if (!isRecord(value) || typeof value.isHard !== "boolean"
+    || (value.themeId !== undefined
+      && (typeof value.themeId !== "string" || !THEME_BY_ID.has(value.themeId)
+        || value.isHard))
     || !Array.isArray(value.grid) || value.grid.length !== ROWS * COLUMNS
     || !value.grid.every(isStoredCell)
     || !Array.isArray(value.words) || value.words.length === 0
@@ -184,6 +276,13 @@ function isStoredLevel(value: unknown): value is Level {
 
   const grid = value.grid as Cell[];
   const words = value.words as WordPath[];
+  const themeDictionary = typeof value.themeId === "string"
+    ? THEME_DICTIONARIES.get(value.themeId)
+    : undefined;
+  if (value.themeId !== undefined
+    && (!themeDictionary || words.some(({ word }) => !themeDictionary.has(word)))) {
+    return false;
+  }
   const occupiedCells = new Set<number>();
   const uniqueWords = new Set<string>();
 
@@ -223,6 +322,22 @@ function isStoredHardLevels(value: unknown): value is Record<string, number> {
   });
 }
 
+function isStoredThemeSchedules(value: unknown): value is Record<string, ThemeSchedule> {
+  if (!isRecord(value)) return false;
+  return Object.entries(value).every(([decadeKey, schedule]) => {
+    const decade = Number(decadeKey);
+    if (!Number.isSafeInteger(decade) || decade < 0 || String(decade) !== decadeKey
+      || !isRecord(schedule) || typeof schedule.levelNumber !== "number"
+      || !Number.isSafeInteger(schedule.levelNumber) || typeof schedule.themeId !== "string"
+      || !THEME_BY_ID.has(schedule.themeId)) {
+      return false;
+    }
+
+    const firstLevel = decade * 10 + 1;
+    return schedule.levelNumber >= firstLevel && schedule.levelNumber <= firstLevel + 9;
+  });
+}
+
 function isStoredWordHistory(
   value: unknown,
   currentLevelNumber: number,
@@ -245,6 +360,8 @@ function isPersistedProgress(value: unknown): value is PersistedProgress {
   const level = value.level;
   const foundWords = value.foundWords;
   const hintedIndex = value.hintedIndex;
+  const hardLevels = value.hardLevelsByDecade;
+  const themeLevels = value.themeLevelsByDecade;
   if (value.version !== 1
     || typeof levelNumber !== "number" || !Number.isSafeInteger(levelNumber) || levelNumber < 1
     || typeof hardLevelNumber !== "number" || !Number.isSafeInteger(hardLevelNumber)
@@ -256,8 +373,8 @@ function isPersistedProgress(value: unknown): value is PersistedProgress {
     return false;
   }
 
-  if ((value.hardLevelsByDecade !== undefined
-      && !isStoredHardLevels(value.hardLevelsByDecade))
+  if ((hardLevels !== undefined && !isStoredHardLevels(hardLevels))
+    || (themeLevels !== undefined && !isStoredThemeSchedules(themeLevels))
     || (value.wordLastUsedLevels !== undefined
       && !isStoredWordHistory(value.wordLastUsedLevels, levelNumber))) {
     return false;
@@ -269,10 +386,29 @@ function isPersistedProgress(value: unknown): value is PersistedProgress {
     return false;
   }
   const currentDecade = Math.floor((levelNumber - 1) / 10);
-  if (value.hardLevelsByDecade !== undefined
-    && value.hardLevelsByDecade[String(currentDecade)] !== undefined
-    && value.hardLevelsByDecade[String(currentDecade)] !== hardLevelNumber) {
+  if (hardLevels !== undefined
+    && hardLevels[String(currentDecade)] !== undefined
+    && hardLevels[String(currentDecade)] !== hardLevelNumber) {
     return false;
+  }
+
+  if (hardLevels !== undefined && themeLevels !== undefined) {
+    for (const [decadeKey, schedule] of Object.entries(themeLevels)) {
+      if (hardLevels[decadeKey] === schedule.levelNumber) return false;
+    }
+  }
+  if (themeLevels !== undefined) {
+    const currentSchedule = themeLevels[String(currentDecade)];
+    if (currentSchedule && currentSchedule.levelNumber === hardLevelNumber) return false;
+    if (currentSchedule && currentSchedule.levelNumber === levelNumber
+      && level !== null && level.themeId !== currentSchedule.themeId) {
+      return false;
+    }
+    if (level !== null && level.themeId !== undefined
+      && (!currentSchedule || currentSchedule.levelNumber !== levelNumber
+        || currentSchedule.themeId !== level.themeId)) {
+      return false;
+    }
   }
 
   if (level === null) {
@@ -314,6 +450,7 @@ const connectionsElement = document.getElementById("connections");
 if (!(connectionsElement instanceof SVGSVGElement)) throw new Error("Missing required SVG: #connections");
 const connections = connectionsElement;
 const wordPreview = getElement<HTMLSpanElement>("word-preview");
+const themeDisplay = getElement<HTMLDivElement>("theme-display");
 const gameActions = getElement<HTMLDivElement>("game-actions");
 const hintButton = getElement<HTMLButtonElement>("hint-button");
 const progressDisplay = getElement<HTMLDivElement>("progress-display");
@@ -341,8 +478,20 @@ const hardLevelByDecade = new Map<number, number>();
 Object.entries(restoredProgress?.hardLevelsByDecade ?? {}).forEach(([decade, hardLevel]) => {
   hardLevelByDecade.set(Number(decade), hardLevel);
 });
+const themeLevelByDecade = new Map<number, ThemeSchedule>();
+Object.entries(restoredProgress?.themeLevelsByDecade ?? {}).forEach(([decade, schedule]) => {
+  themeLevelByDecade.set(Number(decade), schedule);
+});
 if (restoredProgress) {
   hardLevelByDecade.set(Math.floor((levelNumber - 1) / 10), restoredProgress.hardLevelNumber);
+}
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker
+      .register(new URL("sw.js", document.baseURI).href)
+      .catch((error: unknown) => console.error("Unable to register Filwords offline support.", error));
+  });
 }
 
 window.Telegram?.WebApp?.ready();
@@ -391,14 +540,42 @@ function isHardLevel(number: number): boolean {
   return number === hardLevel;
 }
 
+function getThemeForLevel(number: number): ThemeDefinition | undefined {
+  const decade = Math.floor((number - 1) / 10);
+  let schedule = themeLevelByDecade.get(decade);
+  if (!schedule) {
+    const hardLevel = hardLevelByDecade.get(decade);
+    if (hardLevel === undefined) {
+      throw new Error("Cannot schedule a theme before the hard level is selected");
+    }
+
+    const firstLevel = decade * 10 + 1;
+    const availableLevels = Array.from({ length: 10 }, (_, index) => firstLevel + index)
+      .filter((levelNumber) => levelNumber >= number && levelNumber !== hardLevel);
+    if (availableLevels.length === 0) return undefined;
+
+    const levelNumber = availableLevels[Math.floor(Math.random() * availableLevels.length)];
+    const previousThemeId = themeLevelByDecade.get(decade - 1)?.themeId;
+    const availableThemes = THEMES.filter((candidate) => candidate.id !== previousThemeId);
+    const theme = availableThemes[Math.floor(Math.random() * availableThemes.length)];
+    schedule = { levelNumber, themeId: theme.id };
+    themeLevelByDecade.set(decade, schedule);
+  }
+
+  if (schedule.levelNumber !== number) return undefined;
+  const theme = THEME_BY_ID.get(schedule.themeId);
+  if (!theme) throw new Error(`Unknown scheduled theme: ${schedule.themeId}`);
+  return theme;
+}
+
 function getWordLengthPatterns(number: number, isHard: boolean): number[][] {
-  if (number < 30) {
+  if (number <= 15) {
     return isHard ? [EASY_HARD_WORD_LENGTH_PATTERN] : EASY_WORD_LENGTH_PATTERNS;
   }
-  if (number < 50) {
+  if (number <= 35) {
     return isHard ? [NORMAL_HARD_WORD_LENGTH_PATTERN] : NORMAL_WORD_LENGTH_PATTERNS;
   }
-  if (number < 100) {
+  if (number <= 85) {
     return isHard ? [LONGER_HARD_WORD_LENGTH_PATTERN] : LONGER_WORD_LENGTH_PATTERNS;
   }
   return isHard ? [ENDLESS_HARD_WORD_LENGTH_PATTERN] : ENDLESS_WORD_LENGTH_PATTERNS;
@@ -417,6 +594,7 @@ function saveProgress(): void {
     levelNumber,
     hardLevelNumber,
     hardLevelsByDecade: Object.fromEntries(hardLevelByDecade),
+    themeLevelsByDecade: Object.fromEntries(themeLevelByDecade),
     wordLastUsedLevels: Object.fromEntries(lastUsedLevel),
     level,
     foundWords: [...foundWords],
@@ -462,12 +640,19 @@ function createLevel(): void {
   foundPaths = [];
   selectedIndices = [];
   hintedIndex = null;
-  level = generateLevel(isHardLevel(levelNumber));
+  const isHard = isHardLevel(levelNumber);
+  const theme = getThemeForLevel(levelNumber);
+  if (isHard && theme) throw new Error("A themed level cannot also be a hard level");
+  level = generateLevel(isHard, theme);
   renderLevel();
+  saveProgress();
 }
 
-function generateLevel(isHard: boolean): Level {
-  const dictionary = isHard ? HARD_WORD_DICTIONARY : WORD_DICTIONARY;
+function generateLevel(isHard: boolean, theme?: ThemeDefinition): Level {
+  const dictionary = theme
+    ? THEME_DICTIONARIES.get(theme.id)
+    : isHard ? HARD_WORD_DICTIONARY : WORD_DICTIONARY;
+  if (!dictionary) throw new Error(`No word dictionary exists for theme: ${theme?.id}`);
   const candidates = [...dictionary].sort((first, second) =>
     first.localeCompare(second, "ru-RU"),
   );
@@ -523,7 +708,12 @@ function generateLevel(isHard: boolean): Level {
     if (!hasUnambiguousWordPaths(wordPaths, grid)) continue;
     validCandidates += 1;
     const distractors = countDistractorWordPaths(wordPaths, grid);
-    const candidateLevel = { words: wordPaths, grid, isHard };
+    const candidateLevel: Level = {
+      words: wordPaths,
+      grid,
+      isHard,
+      ...(theme ? { themeId: theme.id } : {}),
+    };
     if (distractors === 0) {
       words.forEach((word) => lastUsedLevel.set(word, levelNumber));
       return candidateLevel;
@@ -731,6 +921,10 @@ function getNeighbors(index: number): number[] {
 function renderLevel(): void {
   getElement<HTMLSpanElement>("game-level").textContent = String(levelNumber);
   updateStartLevelIndicator();
+  const theme = level?.themeId ? THEME_BY_ID.get(level.themeId) : undefined;
+  themeDisplay.textContent = theme ? `Тематика: ${theme.label}` : "";
+  themeDisplay.classList.toggle("hidden", !theme);
+  gameScreen.classList.toggle("has-theme", Boolean(theme));
   wordPreview.textContent = "";
   wordPreview.parentElement?.classList.add("hidden");
   continueArea.classList.add("hidden");
@@ -816,6 +1010,17 @@ function onPointerUp(): void {
   submitSelection();
 }
 
+function triggerWordHaptic(): void {
+  const webApp = window.Telegram?.WebApp;
+  const haptics = webApp?.HapticFeedback;
+  if (webApp && haptics?.impactOccurred
+    && (!webApp.isVersionAtLeast || webApp.isVersionAtLeast("6.1"))) {
+    haptics.impactOccurred("light");
+  } else {
+    window.navigator.vibrate?.(16);
+  }
+}
+
 function submitSelection(): void {
   if (!level) return;
   const match = level.words.find((candidate) =>
@@ -824,6 +1029,7 @@ function submitSelection(): void {
 
   if (match) {
     foundWords.add(match.word);
+    triggerWordHaptic();
     updateProgressDisplay();
     foundPaths.push({ indices: match.indices, color: match.color });
     if (hintedIndex !== null && match.indices.includes(hintedIndex)) hintedIndex = null;
