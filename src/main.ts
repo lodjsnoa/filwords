@@ -179,6 +179,15 @@ function showHome(): void {
   startScreen.classList.remove("hidden");
   gameScreen.classList.add("hidden");
   updateStartLevelIndicator();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    startScreen.animate(
+      [
+        { opacity: 0, transform: "translateY(5px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 180, easing: "ease-out" },
+    );
+  }
 }
 
 function createLevel(): void {
