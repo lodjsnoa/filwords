@@ -426,14 +426,14 @@ h1 {
   50% { box-shadow: 0 0 0 3px rgb(245 245 245 / 85%), 0 0 20px var(--tile-color); }
 }
 
-@media (max-height: 600px) {
+@media (max-height: 700px) {
   .game-screen { gap: 6px; }
   .board { width: min(100%, 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .game-actions { width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .word-display { top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
 }
 
-@container game-actions (max-width: 300px) {
+@container game-actions (max-width: 340px) {
   .progress-display {
     flex-direction: row;
     gap: 0;
