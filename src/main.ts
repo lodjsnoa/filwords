@@ -13,7 +13,7 @@ declare global {
 
 const ROWS = 7;
 const COLUMNS = 6;
-const WORD_REPEAT_COOLDOWN = 10;
+const WORD_REPEAT_COOLDOWN = 12;
 const MAX_LAYOUT_ATTEMPTS = 200;
 const MAX_LAYOUT_CANDIDATES = 8;
 const PROGRESS_STORAGE_KEY = "filwords.current-progress.v1";
@@ -22,10 +22,10 @@ const COLORS = [
   "#a66f91", "#8b7b62", "#6d78a3", "#8a6e5f", "#788c57", "#9372a0",
 ];
 const EASY_WORD_LENGTH_PATTERNS = [
-  [4, 4, 4, 4, 4, 4, 4, 4, 5, 5],
-  [4, 4, 4, 5, 5, 5, 5, 5, 5],
+  [5, 5, 5, 5, 5, 5, 6, 6],
+  [5, 5, 5, 5, 5, 5, 5, 7],
 ];
-const EASY_HARD_WORD_LENGTH_PATTERN = [4, 4, 4, 5, 5, 5, 5, 5, 5];
+const EASY_HARD_WORD_LENGTH_PATTERN = [5, 5, 5, 5, 5, 5, 6, 6];
 const NORMAL_WORD_LENGTH_PATTERNS = [
   [4, 6, 6, 6, 6, 7, 7],
   [5, 5, 6, 6, 6, 7, 7],
@@ -135,6 +135,8 @@ type PersistedProgress = {
   version: 1;
   levelNumber: number;
   hardLevelNumber: number;
+  hardLevelsByDecade?: Record<string, number>;
+  wordLastUsedLevels?: Record<string, number>;
   level: Level | null;
   foundWords: string[];
   hintedIndex: number | null;
@@ -205,6 +207,35 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item): item is string => typeof item === "string");
 }
 
+function isStoredHardLevels(value: unknown): value is Record<string, number> {
+  if (!isRecord(value)) return false;
+  return Object.entries(value).every(([decadeKey, hardLevelNumber]) => {
+    const decade = Number(decadeKey);
+    if (!Number.isSafeInteger(decade) || decade < 0 || String(decade) !== decadeKey
+      || typeof hardLevelNumber !== "number" || !Number.isSafeInteger(hardLevelNumber)) {
+      return false;
+    }
+
+    const firstLevel = decade * 10 + 1;
+    const firstHardLevel = decade === 0 ? firstLevel + 1 : firstLevel;
+    return hardLevelNumber >= firstHardLevel && hardLevelNumber <= firstLevel + 9;
+  });
+}
+
+function isStoredWordHistory(
+  value: unknown,
+  currentLevelNumber: number,
+): value is Record<string, number> {
+  if (!isRecord(value)) return false;
+  return Object.entries(value).every(([word, lastUsedLevel]) =>
+    ALL_WORD_DICTIONARY.has(word)
+    && typeof lastUsedLevel === "number"
+    && Number.isSafeInteger(lastUsedLevel)
+    && lastUsedLevel >= 1
+    && lastUsedLevel <= currentLevelNumber,
+  );
+}
+
 function isPersistedProgress(value: unknown): value is PersistedProgress {
   if (!isRecord(value)) return false;
 
@@ -224,9 +255,22 @@ function isPersistedProgress(value: unknown): value is PersistedProgress {
     return false;
   }
 
+  if ((value.hardLevelsByDecade !== undefined
+      && !isStoredHardLevels(value.hardLevelsByDecade))
+    || (value.wordLastUsedLevels !== undefined
+      && !isStoredWordHistory(value.wordLastUsedLevels, levelNumber))) {
+    return false;
+  }
+
   const decadeStart = Math.floor((levelNumber - 1) / 10) * 10 + 1;
   const firstHardLevel = decadeStart === 1 ? 2 : decadeStart;
   if (hardLevelNumber < firstHardLevel || hardLevelNumber > decadeStart + 9) {
+    return false;
+  }
+  const currentDecade = Math.floor((levelNumber - 1) / 10);
+  if (value.hardLevelsByDecade !== undefined
+    && value.hardLevelsByDecade[String(currentDecade)] !== undefined
+    && value.hardLevelsByDecade[String(currentDecade)] !== hardLevelNumber) {
     return false;
   }
 
@@ -284,16 +328,20 @@ let foundPaths: ColoredPath[] = level
     .map(({ indices, color }) => ({ indices, color }))
   : [];
 let hintedIndex = restoredProgress?.hintedIndex ?? null;
-const lastUsedLevel = new Map<string, number>();
+const lastUsedLevel = new Map<string, number>(
+  Object.entries(restoredProgress?.wordLastUsedLevels ?? {}),
+);
 level?.words.forEach(({ word }) => lastUsedLevel.set(word, levelNumber));
 let selectionColor = COLORS[0];
 let pointerIsDown = false;
 let completionTimer: number | undefined;
-const hardLevelByDecade = new Map<number, number>(
-  restoredProgress
-    ? [[Math.floor((levelNumber - 1) / 10), restoredProgress.hardLevelNumber]]
-    : [],
-);
+const hardLevelByDecade = new Map<number, number>();
+Object.entries(restoredProgress?.hardLevelsByDecade ?? {}).forEach(([decade, hardLevel]) => {
+  hardLevelByDecade.set(Number(decade), hardLevel);
+});
+if (restoredProgress) {
+  hardLevelByDecade.set(Math.floor((levelNumber - 1) / 10), restoredProgress.hardLevelNumber);
+}
 
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
@@ -361,6 +409,8 @@ function saveProgress(): void {
     version: 1,
     levelNumber,
     hardLevelNumber,
+    hardLevelsByDecade: Object.fromEntries(hardLevelByDecade),
+    wordLastUsedLevels: Object.fromEntries(lastUsedLevel),
     level,
     foundWords: [...foundWords],
     hintedIndex,
@@ -674,6 +724,7 @@ function getNeighbors(index: number): number[] {
 function renderLevel(): void {
   getElement<HTMLSpanElement>("game-level").textContent = String(levelNumber);
   updateStartLevelIndicator();
+  gameScreen.classList.remove("has-continue");
   wordPreview.textContent = "";
   wordPreview.parentElement?.classList.add("hidden");
   continueArea.classList.add("hidden");
@@ -695,8 +746,8 @@ function renderLevel(): void {
   }
 
   levelLabel.classList.toggle("is-hard", level.isHard);
-  nextLevelButton.classList.toggle("is-hard", level.isHard);
-  continueHardBadge.classList.toggle("hidden", !level.isHard);
+  nextLevelButton.classList.remove("is-hard");
+  continueHardBadge.classList.add("hidden");
   level.grid.forEach((cell, index) => {
     const tile = document.createElement("div");
     tile.className = "tile";
@@ -777,10 +828,10 @@ function submitSelection(): void {
       tile.classList.add("found");
       tile.style.setProperty("--tile-color", match.color);
     }
-    saveProgress();
     if (foundWords.size === level.words.length) {
       scheduleLevelCompletion();
     }
+    saveProgress();
   }
 
   clearSelection();
@@ -837,9 +888,13 @@ function revealHint(): void {
 }
 
 function scheduleLevelCompletion(): void {
+  const nextLevelIsHard = isHardLevel(levelNumber + 1);
+  nextLevelButton.classList.toggle("is-hard", nextLevelIsHard);
+  continueHardBadge.classList.toggle("hidden", !nextLevelIsHard);
   gameActions.classList.add("is-leaving");
   completionTimer = window.setTimeout(() => {
     gameActions.classList.add("hidden");
+    gameScreen.classList.add("has-continue");
     continueArea.classList.remove("hidden");
     continueArea.classList.add("is-entering");
     completionTimer = undefined;
