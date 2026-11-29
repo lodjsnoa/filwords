@@ -167,16 +167,9 @@ h1 {
 }
 
 .level-indicator {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-}
-
-.level-indicator .difficulty-badge {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
 }
 
 .back-button {
@@ -280,13 +273,19 @@ h1 {
   background: #0c0c0c;
   font-size: clamp(19px, 6.2vw, 27px);
   font-weight: 500;
-  transition: color 120ms ease, background-color 120ms ease;
+  animation: tile-enter 220ms ease-out both;
+  animation-delay: var(--tile-delay, 0ms);
+  transition: color 120ms ease, background-color 120ms ease, transform 150ms ease;
 }
 
 .tile.selected,
 .tile.found {
   color: #f5f5f5;
   background: var(--tile-color);
+}
+
+.tile.found {
+  animation: tile-found 220ms ease-out both;
 }
 
 .tile.hinted:not(.found) {
@@ -371,6 +370,18 @@ h1 {
 
 .continue-button:active {
   background: #292929;
+  transform: scale(0.98);
+}
+
+@keyframes tile-enter {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tile-found {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 @keyframes continue-appear {
@@ -394,6 +405,7 @@ h1 {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

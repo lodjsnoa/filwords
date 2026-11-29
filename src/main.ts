@@ -113,7 +113,6 @@ const wordPreview = getElement<HTMLSpanElement>("word-preview");
 const gameActions = getElement<HTMLDivElement>("game-actions");
 const hintButton = getElement<HTMLButtonElement>("hint-button");
 const levelLabel = getElement<HTMLDivElement>("level-label");
-const gameHardBadge = getElement<HTMLSpanElement>("game-hard-badge");
 
 let levelNumber = 1;
 let level: Level | null = null;
@@ -467,13 +466,13 @@ function renderLevel(): void {
 
   if (!level) return;
   levelLabel.classList.toggle("is-hard", level.isHard);
-  gameHardBadge.classList.toggle("hidden", !level.isHard);
   nextLevelButton.classList.toggle("is-hard", level.isHard);
   continueHardBadge.classList.toggle("hidden", !level.isHard);
   level.grid.forEach((cell, index) => {
     const tile = document.createElement("div");
     tile.className = "tile";
     tile.dataset.index = String(index);
+    tile.style.setProperty("--tile-delay", `${index * 4}ms`);
     tile.setAttribute("role", "gridcell");
     tile.setAttribute("aria-label", cell.letter);
     tile.textContent = cell.letter;
