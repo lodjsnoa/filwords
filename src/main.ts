@@ -257,7 +257,7 @@ const restoredProgress = loadProgress();
 const startScreen = getElement<HTMLElement>("start-screen");
 const gameScreen = getElement<HTMLElement>("game-screen");
 const startButton = getElement<HTMLButtonElement>("start-button");
-const startLevelLabel = getElement<HTMLSpanElement>("start-level-label");
+const startActionLabel = getElement<HTMLSpanElement>("start-action-label");
 const startHardBadge = getElement<HTMLSpanElement>("start-hard-badge");
 const homeButton = getElement<HTMLButtonElement>("home-button");
 const nextLevelButton = getElement<HTMLButtonElement>("next-level-button");
@@ -317,10 +317,9 @@ function getElement<T extends HTMLElement>(id: string): T {
 
 function updateStartLevelIndicator(): void {
   const isHard = isHardLevel(levelNumber);
-  startLevelLabel.textContent = `Уровень ${levelNumber}`;
+  startActionLabel.textContent = level ? "Продолжить" : "Начать";
   startButton.classList.toggle("is-hard", isHard);
   startHardBadge.classList.toggle("hidden", !isHard);
-  saveProgress();
 }
 
 function isHardLevel(number: number): boolean {

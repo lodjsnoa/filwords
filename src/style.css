@@ -306,12 +306,12 @@ h1 {
 .continue-button {
   position: static;
   width: 100%;
-  min-height: 58px;
+  min-height: 54px;
   border: 3px solid transparent;
   border-radius: 9px;
   color: #f5f5f5;
   background: #171717;
-  font-size: 18px;
+  font-size: clamp(11px, calc((var(--stable-viewport-height) - 185px) * 0.07), 21px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms ease;
@@ -327,7 +327,7 @@ h1 {
   bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px);
   left: 50%;
   display: flex;
-  width: min(230px, calc(100% - 28px));
+  width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 196px) * 0.8));
   flex-direction: column;
   align-items: center;
   gap: 5px;
@@ -430,6 +430,7 @@ h1 {
   .game-screen { gap: 6px; }
   .board { width: min(100%, 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .game-actions { width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
+  .continue-area { width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 185px) * 0.8)); }
   .word-display { top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
 }
 
@@ -451,6 +452,9 @@ h1 {
     width: min(100%, 420px, calc((var(--stable-viewport-height) - 144px) * 0.857));
   }
   .game-actions {
+    width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 144px) * 0.857));
+  }
+  .continue-area {
     width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 144px) * 0.857));
   }
   .word-display {
