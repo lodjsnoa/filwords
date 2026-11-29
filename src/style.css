@@ -435,10 +435,11 @@ h1 {
 
 @container game-actions (max-width: 300px) {
   .progress-display {
-    flex-direction: column;
-    gap: 2px;
+    flex-direction: row;
+    gap: 0;
     padding: 2px;
   }
+  .progress-label { display: none; }
 }
 
 @media (orientation: landscape) and (max-width: 900px) {
@@ -451,11 +452,6 @@ h1 {
   }
   .game-actions {
     width: min(calc(100% - 40px), 420px, calc((var(--stable-viewport-height) - 144px) * 0.857));
-  }
-  .progress-display {
-    flex-direction: column;
-    gap: 2px;
-    padding: 2px;
   }
   .word-display {
     top: max(8px, env(safe-area-inset-top));
