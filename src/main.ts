@@ -418,6 +418,10 @@ const restoredProgress = loadProgress();
 
 const startScreen = getElement<HTMLElement>("start-screen");
 const gameScreen = getElement<HTMLElement>("game-screen");
+const levelTimeline = getElement<HTMLDivElement>("level-timeline");
+const previousLevelNumber = getElement<HTMLSpanElement>("previous-level-number");
+const currentLevelNumber = getElement<HTMLSpanElement>("current-level-number");
+const nextLevelNumber = getElement<HTMLSpanElement>("next-level-number");
 const startButton = getElement<HTMLButtonElement>("start-button");
 const startActionLabel = getElement<HTMLSpanElement>("start-action-label");
 const startProgress = getElement<HTMLParagraphElement>("start-progress");
@@ -527,14 +531,25 @@ function getElement<T extends HTMLElement>(id: string): T {
 }
 
 function updateStartLevelIndicator(): void {
+  const previousLevel = levelNumber - 1;
   const isHard = isHardLevel(levelNumber);
   const theme = level
     ? level.themeId ? THEME_BY_ID.get(level.themeId) : undefined
     : getThemeForLevel(levelNumber);
+  previousLevelNumber.textContent = previousLevel > 0 ? String(previousLevel) : "Старт";
+  currentLevelNumber.textContent = `Уровень ${levelNumber}`;
+  nextLevelNumber.textContent = String(levelNumber + 1);
+  levelTimeline.classList.toggle("is-first-level", previousLevel === 0);
+  levelTimeline.setAttribute(
+    "aria-label",
+    previousLevel > 0
+      ? `Предыдущий уровень ${previousLevel}, текущий уровень ${levelNumber}, следующий уровень ${levelNumber + 1}`
+      : `Начало, текущий уровень ${levelNumber}, следующий уровень ${levelNumber + 1}`,
+  );
   startActionLabel.textContent = level ? "Продолжить" : "Начать";
   startProgress.classList.toggle("hidden", !level);
   if (level) {
-    startProgress.textContent = `Уровень ${levelNumber} · Найдено ${foundWords.size}/${level.words.length}`;
+    startProgress.textContent = `Найдено ${foundWords.size}/${level.words.length}`;
   }
   startButton.classList.toggle("is-hard", isHard);
   startButton.classList.toggle("is-theme", Boolean(theme));

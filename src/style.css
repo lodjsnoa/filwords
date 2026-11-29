@@ -99,9 +99,96 @@ button:focus-visible {
   display: contents;
 }
 
+.level-timeline {
+  position: absolute;
+  top: 41%;
+  right: 14px;
+  left: 14px;
+  height: 68px;
+  z-index: 1;
+}
+
+.level-timeline-segment {
+  position: absolute;
+  top: 36px;
+  height: 2px;
+}
+
+.level-timeline-segment--complete {
+  left: 4px;
+  width: calc(50% - 4px);
+  background: var(--theme-green);
+}
+
+.level-timeline-segment--upcoming {
+  right: 4px;
+  left: 50%;
+  border-top: 2px dashed var(--theme-green);
+}
+
+.level-timeline-marker {
+  position: absolute;
+  top: 31px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.level-timeline-marker--previous {
+  top: 34px;
+  left: 4px;
+  width: 6px;
+  height: 6px;
+  background: var(--theme-green);
+}
+
+.level-timeline-marker--current {
+  left: 50%;
+  background: var(--theme-green-text);
+  box-shadow: 0 0 10px rgb(85 122 93 / 35%);
+}
+
+.level-timeline-marker--next {
+  left: calc(100% - 4px);
+  border: 2px solid var(--theme-green);
+  background: #000;
+}
+
+.level-timeline.is-first-level .level-timeline-marker--previous {
+  display: none;
+}
+
+.level-timeline-label {
+  position: absolute;
+  color: #777;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.level-timeline-label--previous {
+  top: 49px;
+  left: 0;
+}
+
+.level-timeline-label--current {
+  top: 0;
+  left: 50%;
+  color: var(--theme-green-text);
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.level-timeline-label--next {
+  top: 49px;
+  right: 0;
+}
+
 h1 {
   position: absolute;
-  top: max(16px, env(safe-area-inset-top));
+  top: max(24px, calc(env(safe-area-inset-top) + 8px));
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
@@ -116,7 +203,7 @@ h1 {
 
 .start-level-area {
   position: absolute;
-  top: 56%;
+  top: 66%;
   left: 50%;
   display: flex;
   width: min(230px, calc(100% - 48px));
