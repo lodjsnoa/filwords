@@ -494,19 +494,21 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   });
 }
 
+let telegramWebAppInitialized = false;
+
 function initializeTelegramWebApp(): void {
   const webApp = window.Telegram?.WebApp;
-  if (!webApp) return;
+  if (!webApp || telegramWebAppInitialized) return;
+  telegramWebAppInitialized = true;
   webApp.ready();
   webApp.expand();
   webApp.disableVerticalSwipes?.();
 }
 
-if (window.Telegram?.WebApp || document.readyState === "complete") {
-  initializeTelegramWebApp();
-} else {
-  window.addEventListener("load", initializeTelegramWebApp, { once: true });
-}
+document.getElementById("telegram-web-app-script")
+  ?.addEventListener("load", initializeTelegramWebApp, { once: true });
+window.addEventListener("load", initializeTelegramWebApp, { once: true });
+initializeTelegramWebApp();
 
 startButton.addEventListener("click", startGame);
 homeButton.addEventListener("click", showHome);
@@ -516,6 +518,7 @@ board.addEventListener("pointerdown", onPointerDown);
 document.addEventListener("pointermove", onPointerMove);
 document.addEventListener("pointerup", onPointerUp);
 document.addEventListener("pointercancel", onPointerUp);
+document.addEventListener("touchmove", onTouchMove, { passive: false });
 window.addEventListener("resize", drawConnections);
 updateStartLevelIndicator();
 
@@ -1012,6 +1015,10 @@ function onPointerMove(event: PointerEvent): void {
 
   selectedIndices.push(index);
   updateSelection();
+}
+
+function onTouchMove(event: TouchEvent): void {
+  if (pointerIsDown && event.cancelable) event.preventDefault();
 }
 
 function onPointerUp(): void {

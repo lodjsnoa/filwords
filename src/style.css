@@ -32,6 +32,7 @@ body,
 html,
 body {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body,
@@ -285,6 +286,7 @@ h1 {
 .board {
   position: relative;
   display: grid;
+  touch-action: none;
   width: min(100%, 420px, calc((var(--stable-viewport-height) - 196px) * 0.8));
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(2px, 0.7vw, 3px);
@@ -310,6 +312,7 @@ h1 {
   z-index: 1;
   display: grid;
   aspect-ratio: 1;
+  touch-action: none;
   place-items: center;
   border: 0;
   border-radius: clamp(8px, 2.4vw, 11px);
