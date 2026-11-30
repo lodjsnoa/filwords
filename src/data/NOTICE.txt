@@ -3,7 +3,8 @@ frequency data in wordfreq by Robyn Speer (2022), sourced from Google Books
 Ngrams, Google Books Syntactic Ngrams, the Leeds Internet Corpus, Wikipedia,
 ParaCrawl, OpenSubtitles, and SUBTLEX datasets. It is filtered to common
 nouns in the nominative singular, 4-9 letters long, with source Zipf frequency
-of at least 4.0. Theme-specific nouns are normalized from the game's existing
+of at least 3.5. Plural-only nouns (сутки, очки, брюки) are included.
+Theme-specific nouns are normalized from the game's existing
 curated theme lists.
 
 The wordfreq-derived data is distributed under the Creative Commons

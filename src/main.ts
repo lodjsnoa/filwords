@@ -23,6 +23,7 @@ const COLUMNS = 6;
 const WORD_REPEAT_COOLDOWN = 12;
 const MAX_LAYOUT_ATTEMPTS = 200;
 const MAX_LAYOUT_CANDIDATES = 8;
+const MAX_ALLOWED_DISTRACTORS = 2;
 const PROGRESS_STORAGE_KEY = "filwords.current-progress.v1";
 const DAILY_CHALLENGE_STORAGE_KEY = "filwords.daily-challenge.v2";
 const MODE_STORAGE_KEY = "filwords.mode-hard.v1";
@@ -43,6 +44,8 @@ const NORMAL_HARD_WORD_LENGTH_PATTERN = [5, 5, 6, 6, 6, 7, 7];
 const LONGER_WORD_LENGTH_PATTERNS = [
   [5, 6, 6, 6, 6, 6, 7],
   [6, 6, 6, 6, 6, 6, 6],
+  [5, 5, 5, 6, 6, 7, 8],
+  [4, 5, 6, 6, 6, 7, 8],
 ];
 const LONGER_HARD_WORD_LENGTH_PATTERN = [6, 6, 6, 6, 6, 6, 6];
 const ENDLESS_WORD_LENGTH_PATTERNS = [
@@ -593,6 +596,10 @@ function updateStartLevelIndicator(): void {
   currentLevelNumber.textContent = `Уровень ${levelNumber}`;
   nextLevelNumber.textContent = String(levelNumber + 1);
   levelTimeline.classList.toggle("is-first-level", previousLevel === 0);
+  const stage = getLevelStage(levelNumber);
+  for (const stageId of ["easy", "normal", "long", "endless"]) {
+    levelTimeline.classList.toggle(`is-stage-${stageId}`, stage === stageId);
+  }
   levelTimeline.setAttribute(
     "aria-label",
     previousLevel > 0
@@ -715,6 +722,13 @@ function getThemeForLevel(number: number): ThemeDefinition | undefined {
   const theme = THEME_BY_ID.get(schedule.themeId);
   if (!theme) throw new Error(`Unknown scheduled theme: ${schedule.themeId}`);
   return theme;
+}
+
+function getLevelStage(number: number): "easy" | "normal" | "long" | "endless" {
+  if (number <= 15) return "easy";
+  if (number <= 35) return "normal";
+  if (number <= 85) return "long";
+  return "endless";
 }
 
 function getWordLengthPatterns(number: number, isHard: boolean): number[][] {
@@ -1066,7 +1080,7 @@ function generateLevel(isHard: boolean, theme?: ThemeDefinition, stableWordOrder
       isEndlessMode && modeWordDictionary ? modeWordDictionary : ALL_WORD_DICTIONARY,
       isEndlessMode && modePrefixDictionary ? modePrefixDictionary : WORD_PREFIX_DICTIONARY,
     );
-    if (distractors === 0) {
+    if (distractors <= MAX_ALLOWED_DISTRACTORS) {
       words.forEach((word) => lastUsedLevel.set(word, levelNumber));
       return candidateLevel;
     }
@@ -1275,7 +1289,7 @@ function renderLevel(): void {
   gameLevelPrefix.textContent = isEndlessMode
     ? "Режим"
     : isDailyChallenge ? "Задание дня" : "Уровень";
-  gameLevel.textContent = isEndlessMode ? "Сложно" : String(levelNumber);
+  gameLevel.textContent = isEndlessMode ? "Бесконечный" : String(levelNumber);
   gameLevel.classList.toggle("hidden", isDailyChallenge);
   if (!isDailyChallenge && !isEndlessMode) updateStartLevelIndicator();
   const theme = level?.themeId ? THEME_BY_ID.get(level.themeId) : undefined;

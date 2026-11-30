@@ -106,6 +106,33 @@ button:focus-visible {
   left: 14px;
   height: 68px;
   z-index: 1;
+  --stage-color: #557a5d;
+  --stage-color-text: #9dc5a3;
+  --stage-glow: rgb(85 122 93 / 35%);
+}
+
+.level-timeline.is-stage-easy {
+  --stage-color: #557a5d;
+  --stage-color-text: #9dc5a3;
+  --stage-glow: rgb(85 122 93 / 35%);
+}
+
+.level-timeline.is-stage-normal {
+  --stage-color: #8a7c3c;
+  --stage-color-text: #ddc973;
+  --stage-glow: rgb(138 124 60 / 35%);
+}
+
+.level-timeline.is-stage-long {
+  --stage-color: #a64b52;
+  --stage-color-text: #d18489;
+  --stage-glow: rgb(166 75 82 / 35%);
+}
+
+.level-timeline.is-stage-endless {
+  --stage-color: #6b2b38;
+  --stage-color-text: #c48b96;
+  --stage-glow: rgb(107 43 56 / 35%);
 }
 
 .level-timeline-segment {
@@ -117,13 +144,13 @@ button:focus-visible {
 .level-timeline-segment--complete {
   left: 4px;
   width: calc(50% - 4px);
-  background: var(--theme-green);
+  background: var(--stage-color);
 }
 
 .level-timeline-segment--upcoming {
   right: 4px;
   left: 50%;
-  border-top: 2px dashed var(--theme-green);
+  border-top: 2px dashed var(--stage-color);
 }
 
 .level-timeline-marker {
@@ -140,18 +167,18 @@ button:focus-visible {
   left: 4px;
   width: 6px;
   height: 6px;
-  background: var(--theme-green);
+  background: var(--stage-color);
 }
 
 .level-timeline-marker--current {
   left: 50%;
-  background: var(--theme-green-text);
-  box-shadow: 0 0 10px rgb(85 122 93 / 35%);
+  background: var(--stage-color-text);
+  box-shadow: 0 0 10px var(--stage-glow);
 }
 
 .level-timeline-marker--next {
   left: calc(100% - 4px);
-  border: 2px solid var(--theme-green);
+  border: 2px solid var(--stage-color);
   background: #000;
 }
 
@@ -175,7 +202,7 @@ button:focus-visible {
 .level-timeline-label--current {
   top: 0;
   left: 50%;
-  color: var(--theme-green-text);
+  color: var(--stage-color-text);
   font-size: 15px;
   font-weight: 600;
   transform: translateX(-50%);
